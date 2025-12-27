@@ -63,8 +63,9 @@ guard_statement = "when" , condition , block ;
 
 (* Match statements *)
 match_statement = "match" , variable , "{" , { match_case } , [ default_case ] , "}" ;
-match_case = "case" , literal , block ;
-default_case = "default" , block ;
+match_case = "case" , pattern , block ;
+pattern = literal | regex_literal | variable ;
+default_case = "default" , block | "otherwise" , block ;
 ```
 
 ## Actions and Objects
@@ -137,8 +138,8 @@ host_reference = "<" , "host:" , string_literal , ">" ;
 condition = comparison | existence_check | boolean_condition ;
 
 (* Comparisons *)
-comparison = variable , comparison_op , ( variable | literal ) ;
-comparison_op = "is" | "is not" | ">" | "<" | ">=" | "<=" ;
+comparison = variable , comparison_op , ( variable | literal | regex_literal ) ;
+comparison_op = "is" | "is not" | ">" | "<" | ">=" | "<=" | "matches" | "contains" ;
 
 (* Existence checks *)
 existence_check = variable , ( "is empty" | "is not empty" ) ;
@@ -173,7 +174,23 @@ boolean = "true" | "false" ;
 object_literal = "{" , [ property , { "," , property } ] , "}" ;
 property = property_name , ":" , ( literal | variable ) ;
 property_name = identifier | string_literal ;
+
+(* Regex literal *)
+regex_literal = "/" , regex_body , "/" , [ regex_flags ] ;
+regex_body = { regex_char | regex_escape } ;
+regex_char = (* any character except "/" and newline *) ;
+regex_escape = "\\" , (* any character *) ;
+regex_flags = { "i" | "s" | "m" | "g" } ;
 ```
+
+### Regex Flags
+
+| Flag | Description |
+|------|-------------|
+| `i` | Case insensitive matching |
+| `s` | Dot matches newlines (dotall) |
+| `m` | Multiline mode (^ and $ match line boundaries) |
+| `g` | Global (reserved for future replace operations) |
 
 ## Lexical Elements
 

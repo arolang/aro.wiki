@@ -76,6 +76,19 @@ Filters an existing collection with a predicate.
 | `contains` | Substring | `<name> contains "test"` |
 | `starts with` | Prefix match | `<email> starts with "admin"` |
 | `ends with` | Suffix match | `<file> ends with ".pdf"` |
+| `matches` | Regex pattern | `<email> matches /^admin@/i` |
+
+The `matches` operator supports regex literals with flags:
+
+```aro
+(* Filter users with admin emails *)
+<Filter> the <admins: List<User>> from the <users>
+    where <email> matches /^admin@|@admin\./i.
+
+(* Filter valid email addresses *)
+<Filter> the <valid-emails: List<User>> from the <users>
+    where <email> matches /^[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i.
+```
 
 ---
 

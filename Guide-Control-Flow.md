@@ -194,6 +194,66 @@ match <status-code> {
 }
 ```
 
+### Regular Expression Patterns
+
+Match statements support regex patterns for flexible string matching. Use forward slashes to delimit a regex pattern:
+
+```aro
+match <message.text> {
+    case /^ERROR:/i {
+        <Log> the <error: alert> for the <console> with <message.text>.
+        <Emit> an <AlertTriggered: event> with <message>.
+    }
+    case /^WARN:/i {
+        <Log> the <warning: message> for the <console> with <message.text>.
+    }
+    case /^[A-Z]{3}-\d{4}$/ {
+        (* Matches ticket IDs like "ABC-1234" *)
+        <Process> the <ticket-reference> from the <message>.
+    }
+    otherwise {
+        <Log> the <info: message> for the <console> with <message.text>.
+    }
+}
+```
+
+#### Regex Flags
+
+| Flag | Description |
+|------|-------------|
+| `i` | Case insensitive |
+| `s` | Dot matches newlines |
+| `m` | Multiline (^ and $ match line boundaries) |
+
+#### Common Use Cases
+
+```aro
+(* Email validation *)
+match <email> {
+    case /^[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i {
+        <Return> an <OK: status> with { valid: true }.
+    }
+    otherwise {
+        <Return> a <BadRequest: status> with { error: "Invalid email format" }.
+    }
+}
+
+(* Command routing *)
+match <input> {
+    case /^\/help/i {
+        <Emit> a <HelpRequested: event> with <message>.
+    }
+    case /^\/status\s+\w+$/i {
+        <Emit> a <StatusQuery: event> with <message>.
+    }
+    otherwise {
+        <Emit> a <MessageReceived: event> with <message>.
+    }
+}
+```
+
+Use `^` and `$` anchors when you need full-string matching rather than substring matching.
+
 ## Common Patterns
 
 ### Validate-or-Fail
