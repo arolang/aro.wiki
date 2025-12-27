@@ -14,7 +14,6 @@ Complete reference for all built-in actions in ARO.
 | **List** | REQUEST | List directory contents | `<List> the <files> from the <directory: src-path>.` |
 | **Stat** | REQUEST | Get file metadata | `<Stat> the <info> for the <file: "./doc.pdf">.` |
 | **Exists** | REQUEST | Check file existence | `<Exists> the <found> for the <file: "./config.json">.` |
-| **Parse** | REQUEST | Parse structured data | `<Parse> the <json> from the <raw-string>.` |
 | **Receive** | REQUEST | Receive event data | `<Receive> the <message> from the <event>.` |
 | **Exec** | REQUEST | Execute shell command | `<Exec> the <result> for the <command> with "ls -la".` |
 | **Create** | OWN | Create new data | `<Create> the <user> with { name: "Alice" }.` |
@@ -23,7 +22,7 @@ Complete reference for all built-in actions in ARO.
 | **Validate** | OWN | Check against rules | `<Validate> the <data> for the <schema>.` |
 | **Compare** | OWN | Compare values | `<Compare> the <hash> against the <stored>.` |
 | **Update** | OWN | Modify existing data | `<Update> the <user> with <changes>.` |
-| **CreateDirectory** | OWN | Create directory | `<CreateDirectory> the <dir> to the <path: "./out">.` |
+| **CreateDirectory** | EXPORT | Create directory | `<CreateDirectory> the <dir> to the <path: "./out">.` |
 | **Copy** | OWN | Copy file/directory | `<Copy> the <file: "./a.txt"> to the <destination: "./b.txt">.` |
 | **Move** | OWN | Move/rename file | `<Move> the <file: "./old.txt"> to the <destination: "./new.txt">.` |
 | **Map** | OWN | Transform collection elements | `<Map> the <names> from the <users: name>.` |
@@ -189,26 +188,6 @@ Reads from files.
 <Read> the <content> from the <file: "./data.txt">.
 <Read> the <config: JSON> from the <file: "./config.json">.
 <Read> the <image: bytes> from the <file: "./logo.png">.
-```
-
-**Valid Prepositions:** `from`
-
----
-
-### Parse
-
-Parses structured data from strings.
-
-**Syntax:**
-```aro
-<Parse> the <result: type> from the <source>.
-```
-
-**Examples:**
-```aro
-<Parse> the <config: JSON> from the <json-string>.
-<Parse> the <date> from the <date-string>.
-<Parse> the <token> from the <auth-header> as "Bearer".
 ```
 
 **Valid Prepositions:** `from`
@@ -382,45 +361,6 @@ Compares two values.
 ```
 
 **Valid Prepositions:** `against`
-
----
-
-### Set
-
-Assigns a value.
-
-**Syntax:**
-```aro
-<Set> the <variable> to <value>.
-```
-
-**Examples:**
-```aro
-<Set> the <status> to "active".
-<Set> the <count> to 0.
-<Set> the <timestamp> to <current-time>.
-```
-
-**Valid Prepositions:** `to`
-
----
-
-### Configure
-
-Sets configuration values.
-
-**Syntax:**
-```aro
-<Configure> the <setting> with <value>.
-```
-
-**Examples:**
-```aro
-<Configure> the <timeout> with 30.
-<Configure> the <retry-limit> with 3.
-```
-
-**Valid Prepositions:** `with`
 
 ---
 
@@ -857,26 +797,6 @@ Starts a service.
 
 ---
 
-### Stop
-
-Stops a service.
-
-**Syntax:**
-```aro
-<Stop> the <service>.
-```
-
-**Examples:**
-```aro
-<Stop> the <http-server>.
-<Stop> the <scheduler>.
-<Stop> the <file-watcher>.
-```
-
-**Valid Prepositions:** None
-
----
-
 ### Watch
 
 Monitors a directory.
@@ -953,26 +873,6 @@ Closes connections.
 
 ---
 
-### Flush
-
-Flushes buffers.
-
-**Syntax:**
-```aro
-<Flush> the <buffer>.
-```
-
-**Examples:**
-```aro
-<Flush> the <log-buffer>.
-<Flush> the <cache>.
-<Flush> the <pending-requests>.
-```
-
-**Valid Prepositions:** None
-
----
-
 ### Call
 
 Makes API calls.
@@ -1008,26 +908,6 @@ Sends to all connections.
 ```
 
 **Valid Prepositions:** `to`, `with`
-
----
-
-### Wait
-
-Pauses execution.
-
-**Syntax:**
-```aro
-<Wait> for <duration>.
-<Wait> for the <async-operation> [with timeout <duration>].
-```
-
-**Examples:**
-```aro
-<Wait> for 5 seconds.
-<Wait> for the <pending-requests> with timeout 30.
-```
-
-**Valid Prepositions:** `for`, `with`
 
 ---
 
@@ -1071,7 +951,6 @@ The `Keepalive` action blocks execution until a shutdown signal is received (SIG
 | Request | REQUEST | from, to, via |
 | Fetch | REQUEST | from |
 | Read | REQUEST | from |
-| Parse | REQUEST | from |
 | Receive | REQUEST | from |
 | Exec | REQUEST | for, on, with |
 | Create | OWN | with |
@@ -1084,9 +963,8 @@ The `Keepalive` action blocks execution until a shutdown signal is received (SIG
 | Filter | OWN | from, where |
 | Reduce | OWN | from, with |
 | Sort | OWN | by |
+| Split | OWN | from (by clause) |
 | Merge | OWN | with, into, from |
-| Set | OWN | to |
-| Configure | OWN | with |
 | Return | RESPONSE | with, for |
 | Throw | RESPONSE | for |
 | Store | EXPORT | into |
@@ -1097,8 +975,14 @@ The `Keepalive` action blocks execution until a shutdown signal is received (SIG
 | Write | EXPORT | to |
 | Delete | EXPORT | from |
 | Notify | EXPORT | to |
+| List | FILE | from |
+| Stat | FILE | for |
+| Exists | FILE | for |
+| CreateDirectory | FILE | to |
+| Copy | FILE | to |
+| Move | FILE | to |
+| Append | FILE | to |
 | Start | SERVICE | on |
-| Stop | SERVICE | - |
 | Watch | SERVICE | as |
 | Listen | SERVICE | on, as |
 | Connect | SERVICE | to, on, as |
@@ -1106,7 +990,6 @@ The `Keepalive` action blocks execution until a shutdown signal is received (SIG
 | Route | SERVICE | for |
 | Call | SERVICE | via, with |
 | Broadcast | SERVICE | to, with |
-| Wait | SERVICE | for, with |
 | Keepalive | SERVICE | for |
 | Accept | STATE | - |
 | Given | TEST | with |
