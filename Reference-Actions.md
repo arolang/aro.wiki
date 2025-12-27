@@ -30,6 +30,7 @@ Complete reference for all built-in actions in ARO.
 | **Filter** | OWN | Select matching elements | `<Filter> the <active> from the <users> where status = "active".` |
 | **Reduce** | OWN | Aggregate collection | `<Reduce> the <total> from the <items> with sum(<amount>).` |
 | **Sort** | OWN | Order collection | `<Sort> the <users> by <name>.` |
+| **Split** | OWN | Split string by regex | `<Split> the <parts> from the <string> by /,/.` |
 | **Merge** | OWN | Combine data | `<Merge> the <existing-user> with <update-data>.` |
 | **Return** | RESPONSE | Return result | `<Return> an <OK: status> with <data>.` |
 | **Throw** | RESPONSE | Throw error | `<Throw> a <NotFound: error> for the <user>.` |
@@ -420,6 +421,42 @@ Sets configuration values.
 ```
 
 **Valid Prepositions:** `with`
+
+---
+
+### Split
+
+Splits a string into an array of parts using a regex delimiter.
+
+**Syntax:**
+```aro
+<Split> the <parts> from the <string> by /delimiter/.
+```
+
+**Examples:**
+```aro
+(* Split CSV line by comma *)
+<Create> the <csv-line> with "apple,banana,cherry".
+<Split> the <fruits> from the <csv-line> by /,/.
+(* fruits = ["apple", "banana", "cherry"] *)
+
+(* Split by whitespace *)
+<Split> the <words> from the <sentence> by /\s+/.
+
+(* Split by multiple delimiters *)
+<Split> the <tokens> from the <code> by /[;,\s]+/.
+
+(* Case-insensitive split *)
+<Split> the <sections> from the <text> by /SECTION/i.
+```
+
+**Behavior:**
+- Returns an array of strings between delimiter matches
+- If no match is found, returns original string as single-element array
+- Empty strings included when delimiters are adjacent
+- Supports regex flags: `i` (case-insensitive), `s` (dotall), `m` (multiline)
+
+**Valid Prepositions:** `from` (with `by` clause)
 
 ---
 
