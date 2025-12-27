@@ -19,8 +19,8 @@ ARO is designed for building event-driven applications with clear, readable busi
 
 | Document | Description |
 |----------|-------------|
-| [Getting Started](getting-started.html) | Install ARO and write your first application |
-| [A Tour of ARO](language-tour.html) | A comprehensive introduction to ARO's features |
+| [Getting Started](Getting-Started) | Install ARO and write your first application |
+| [A Tour of ARO](Language-Tour) | A comprehensive introduction to ARO's features |
 
 ### Language Guide
 
@@ -56,7 +56,7 @@ Formal language specification:
 
 | Document | Description |
 |----------|-------------|
-| [Action Developer Guide](action-developer-guide.html) | Creating custom actions in Swift |
+| [Action Developer Guide](Action-Developer-Guide) | Creating custom actions in Swift |
 
 ## Quick Example
 

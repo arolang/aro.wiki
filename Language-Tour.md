@@ -561,4 +561,4 @@ This tour has introduced you to ARO's key features. To learn more:
 - **[Feature Sets](Guide-Feature-Sets)** - Feature set patterns
 - **[Events](Guide-Events)** - Event-driven architecture
 - **[HTTP Services](Guide-HTTP-Services)** - Building APIs
-- **[Action Developer Guide](action-developer-guide.html)** - Custom actions
+- **[Action Developer Guide](Action-Developer-Guide)** - Custom actions

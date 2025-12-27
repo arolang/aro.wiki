@@ -101,6 +101,6 @@ aro build ./MyApp     # Compile to native binary
 
 ## Next Steps
 
-- [A Tour of ARO](language-tour.html)
+- [A Tour of ARO](Language-Tour)
 - [HTTP Services](Guide-HTTP-Services)
 - [Events](Guide-Events)
