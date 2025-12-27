@@ -1,1 +1,90 @@
-Welcome to the aro wiki!
+# ARO Documentation
+
+Welcome to the ARO programming language documentation.
+
+ARO (Action-Result-Object) is a declarative domain-specific language for expressing business features in a human-readable format. ARO programs describe *what* should happen using natural language constructs, and the runtime handles *how* it executes.
+
+## About ARO
+
+ARO is designed for building event-driven applications with clear, readable business logic. Key characteristics include:
+
+- **Declarative Syntax**: Express intent, not implementation details
+- **Event-Driven Architecture**: Feature sets respond to events automatically
+- **Multi-File Applications**: Organize code across files without imports
+- **Built-in Services**: HTTP server/client, file system, sockets out of the box
+
+## Documentation
+
+### Getting Started
+
+| Document | Description |
+|----------|-------------|
+| [Getting Started](getting-started.html) | Install ARO and write your first application |
+| [A Tour of ARO](language-tour.html) | A comprehensive introduction to ARO's features |
+
+### Language Guide
+
+Detailed documentation of ARO language features:
+
+| Chapter | Description |
+|---------|-------------|
+| [The Basics](Guide-The-Basics) | Fundamental concepts, syntax, and structure |
+| [Feature Sets](Guide-Feature-Sets) | Defining and organizing feature sets |
+| [Actions](Guide-Actions) | Built-in actions and the ARO statement pattern |
+| [Variables and Data Flow](Guide-Variables) | Variable binding, scoping, and publishing |
+| [Type System](Guide-Type-System) | Primitives, collections, and OpenAPI types |
+| [Control Flow](Guide-Control-Flow) | Conditionals, guards, and branching |
+| [Error Handling](Guide-Error-Handling) | The "Code Is The Error Message" philosophy |
+| [Concurrency](Guide-Concurrency) | Async feature sets, sync statements |
+| [Events](Guide-Events) | Event-driven programming and handlers |
+| [Application Lifecycle](Guide-Application-Lifecycle) | Start, run, and shutdown |
+| [HTTP Services](Guide-HTTP-Services) | HTTP server and client operations |
+| [File System](Guide-File-System) | File I/O and directory watching |
+| [Sockets](Guide-Sockets) | TCP communication |
+
+### Language Reference
+
+Formal language specification:
+
+| Document | Description |
+|----------|-------------|
+| [Grammar](Reference-Grammar) | Complete EBNF grammar specification |
+| [Statements](Reference-Statements) | Statement types and syntax |
+| [Actions Reference](Reference-Actions) | Complete action verb reference |
+
+### Extending ARO
+
+| Document | Description |
+|----------|-------------|
+| [Action Developer Guide](action-developer-guide.html) | Creating custom actions in Swift |
+
+## Quick Example
+
+```aro
+(* Application entry point *)
+(Application-Start: Hello World) {
+    <Log> the <greeting: message> for the <console> with "Hello, ARO!".
+    <Return> an <OK: status> for the <startup>.
+}
+
+(* Graceful shutdown *)
+(Application-End: Success) {
+    <Log> the <farewell: message> for the <console> with "Goodbye!".
+    <Return> an <OK: status> for the <shutdown>.
+}
+```
+
+Run with:
+```bash
+aro run ./HelloWorld
+```
+
+## Resources
+
+- [Evolution Proposals](https://github.com/KrisSimon/aro/tree/main/Proposals) - Language design proposals
+- [Examples](https://github.com/KrisSimon/aro/tree/main/Examples) - Example applications
+- [GitHub Repository](https://github.com/KrisSimon/aro) - Source code
+
+## Version
+
+This documentation covers ARO 1.0.
