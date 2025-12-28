@@ -22,7 +22,7 @@ Complete reference for all built-in actions in ARO.
 | **Validate** | OWN | Check against rules | `<Validate> the <data> for the <schema>.` |
 | **Compare** | OWN | Compare values | `<Compare> the <hash> against the <stored>.` |
 | **Update** | OWN | Modify existing data | `<Update> the <user> with <changes>.` |
-| **CreateDirectory** | EXPORT | Create directory | `<CreateDirectory> the <dir> to the <path: "./out">.` |
+| **CreateDirectory** | OWN | Create directory | `<Make> the <directory> at the <path: "./out">.` |
 | **Copy** | OWN | Copy file/directory | `<Copy> the <file: "./a.txt"> to the <destination: "./b.txt">.` |
 | **Move** | OWN | Move/rename file | `<Move> the <file: "./old.txt"> to the <destination: "./new.txt">.` |
 | **Map** | OWN | Transform collection elements | `<Map> the <names> from the <users: name>.` |
@@ -700,17 +700,24 @@ Checks if a file or directory exists.
 
 Creates a directory with all intermediate directories.
 
+**Verbs:** `createdirectory`, `mkdir`, `make`
+
 **Syntax:**
 ```aro
+<Make> the <directory> at the <path: path>.
 <CreateDirectory> the <result> to the <path: path>.
 ```
 
 **Examples:**
 ```aro
+(* Natural syntax with "make" verb *)
+<Make> the <directory> at the <path: "./output/reports/2024">.
+
+(* Traditional syntax *)
 <CreateDirectory> the <output-dir> to the <path: "./output/reports/2024">.
 ```
 
-**Valid Prepositions:** `to`, `for`
+**Valid Prepositions:** `at`, `to`, `for`
 
 ---
 
