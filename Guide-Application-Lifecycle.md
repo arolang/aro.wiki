@@ -113,14 +113,8 @@ Called on graceful shutdown (SIGTERM, SIGINT, or programmatic stop):
     (* Stop accepting new requests *)
     <Stop> the <http-server>.
 
-    (* Wait for in-flight requests *)
-    <Flush> the <request-queue>.
-
     (* Close database connections *)
     <Close> the <database-connections>.
-
-    (* Flush logs *)
-    <Flush> the <log-buffer>.
 
     <Log> the <shutdown: complete> for the <console> with "Shutdown complete. Goodbye!".
     <Return> an <OK: status> for the <shutdown>.
@@ -419,10 +413,6 @@ paths:
     (* 3. Close external connections *)
     <Close> the <database-connections>.
     <Close> the <cache-connections>.
-
-    (* 4. Flush buffers *)
-    <Flush> the <log-buffer>.
-    <Flush> the <metrics-buffer>.
 
     <Log> the <shutdown: complete> for the <console> with "Shutdown complete".
     <Return> an <OK: status> for the <shutdown>.

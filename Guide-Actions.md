@@ -352,15 +352,6 @@ Close connections:
 <Close> the <connection>.
 ```
 
-### Flush
-
-Flush buffers:
-
-```aro
-<Flush> the <log-buffer>.
-<Flush> the <cache>.
-```
-
 ### Call
 
 Make API calls:
