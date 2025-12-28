@@ -224,6 +224,8 @@ Prepositions define the relationship between result and object:
 | `against` | Comparison | `<Compare> the <a> against the <b>` |
 | `on` | Location/port | `<Start> the <server> on port 8080` |
 | `as` | Alias/role | `<Publish> as <alias> <variable>` |
+| `at` | Location/path | `<Make> the <directory> at the <path>` |
+| `by` | Delimiter/criterion | `<Split> the <parts> from <text> by /,/` |
 
 ## Literals
 
