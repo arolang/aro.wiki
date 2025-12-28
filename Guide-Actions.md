@@ -36,6 +36,36 @@ Pull data from a structured source:
 - `<event: ...>` - Event data
 - Any variable with properties
 
+#### List Element Access (ARO-0038)
+
+Extract specific elements from lists using result specifiers:
+
+```aro
+(* Split a string and access parts *)
+<Split> the <parts> from the <csv-line> by /,/.
+<Extract> the <first-part: first> from the <parts>.
+<Extract> the <last-part: last> from the <parts>.
+
+(* Numeric index (0 = last, 1 = second-to-last) *)
+<Extract> the <item: 0> from the <list>.    (* last element *)
+<Extract> the <item: 1> from the <list>.    (* second-to-last *)
+
+(* Range - extract consecutive elements *)
+<Extract> the <subset: 2-5> from the <list>.
+
+(* Pick - extract specific elements *)
+<Extract> the <selection: 0,3,7> from the <list>.
+```
+
+| Specifier | Returns |
+|-----------|---------|
+| `first` | First element |
+| `last` | Last element |
+| `0` | Last element (reverse indexing) |
+| `n` | Element at position (count - 1 - n) |
+| `2-5` | Array of elements 2, 3, 4, 5 |
+| `0,2,4` | Array of elements at indices 0, 2, 4 |
+
 ### Retrieve
 
 Fetch data from a repository or data store:
