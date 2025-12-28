@@ -63,6 +63,28 @@ Make HTTP requests to external APIs:
 <Fetch> the <weather> from <WeatherAPI: GET /forecast?city=${city}>.
 ```
 
+### Request
+
+Make HTTP requests with full control over method, headers, body, and timeout:
+
+```aro
+(* Simple GET request *)
+<Request> the <response> from the <api-url>.
+
+(* POST request *)
+<Request> the <result> to the <api-url> with <data>.
+
+(* With config object for custom headers, method, timeout *)
+<Request> the <response> from the <api-url> with {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer token" },
+    body: <data>,
+    timeout: 60
+}.
+```
+
+**Config options:** `method` (GET/POST/PUT/DELETE/PATCH), `headers` (map), `body` (string/map), `timeout` (seconds).
+
 ### Read
 
 Read from files:
