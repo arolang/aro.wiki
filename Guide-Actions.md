@@ -315,6 +315,74 @@ Remove data:
 <Delete> the <sessions> from the <session-repository> where expired = true.
 ```
 
+## Choosing Between Store, Emit, and Publish
+
+Three actions make data available outside your feature set. Use this guide to pick the right one:
+
+### Decision Matrix
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  Do you need to...                                      │
+├─────────────────────────────────────────────────────────┤
+│  Persist data for later retrieval?      → Use <Store>   │
+│  Trigger handlers in other feature sets? → Use <Emit>   │
+│  Share a value without triggering logic? → Use <Publish>│
+└─────────────────────────────────────────────────────────┘
+```
+
+### Comparison
+
+| Aspect | Store | Emit | Publish |
+|--------|-------|------|---------|
+| **Target** | Repository | Event bus | Global registry |
+| **Triggers** | Repository observers | Event handlers | Nothing |
+| **Data lifespan** | Persistent (app lifetime) | Transient (handler execution) | Persistent (app lifetime) |
+| **Access pattern** | `<Retrieve>` later | `<Extract>` in handler | Direct variable access |
+| **Use case** | CRUD data, audit logs | Reactive workflows, sagas | Shared config, singletons |
+
+### When to Use Each
+
+**Store** - Data you need to query later:
+- User records, orders, messages
+- Audit logs
+- Any data that needs filtering or retrieval
+
+**Emit** - Reactive communication between feature sets:
+- Domain events (UserCreated, OrderPlaced)
+- Triggering side effects (send email, update inventory)
+- Building event chains/sagas
+
+**Publish** - Rarely needed; shared computed values:
+- Application configuration loaded once
+- Connection pools or service instances
+- Values needed by multiple feature sets without triggering logic
+
+### Anti-patterns
+
+**Using Emit for persistence:**
+
+```aro
+(* BAD - events are transient *)
+<Emit> a <UserData: event> with <user>.
+(* Later: can't retrieve user data *)
+
+(* GOOD - store for persistence *)
+<Store> the <user> into the <user-repository>.
+```
+
+**Using Publish for reactive communication:**
+
+```aro
+(* BAD - no handler triggered *)
+<Publish> as <new-user> <user>.
+
+(* GOOD - triggers handlers *)
+<Emit> a <UserCreated: event> with <user>.
+```
+
+> For a detailed guide with complete examples, see [Chapter 6A: Export Actions](../Book/TheLanguageGuide/Chapter06A-ExportActions.md) in the Language Guide.
+
 ## Service Actions
 
 These actions interact with runtime services.
