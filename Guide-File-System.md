@@ -147,6 +147,10 @@ Check if a directory exists:
 Create a directory (including parent directories):
 
 ```aro
+(* Natural syntax with "make" verb *)
+<Make> the <directory> at the <path: "./output/reports/2024">.
+
+(* Alternative syntax *)
 <CreateDirectory> the <output-dir> to the <path: "./output/reports/2024">.
 ```
 
