@@ -27,7 +27,7 @@ Complete reference for all built-in actions in ARO.
 | **Move** | OWN | Move/rename file | `<Move> the <file: "./old.txt"> to the <destination: "./new.txt">.` |
 | **Map** | OWN | Transform collection elements | `<Map> the <names> from the <users: name>.` |
 | **Filter** | OWN | Select matching elements | `<Filter> the <active> from the <users> where status = "active".` |
-| **Reduce** | OWN | Aggregate collection | `<Reduce> the <total> from the <items> with sum(<amount>).` |
+| **Reduce** | OWN | Aggregate collection | `<Reduce> the <total> as Float from the <items> with sum(<amount>).` |
 | **Sort** | OWN | Order collection | `<Sort> the <users> by <name>.` |
 | **Split** | OWN | Split string by regex | `<Split> the <parts> from the <string> by /,/.` |
 | **Merge** | OWN | Combine data | `<Merge> the <existing-user> with <update-data>.` |

@@ -8,10 +8,27 @@ ARO supports four core data operations:
 
 | Operation | Purpose | Example |
 |-----------|---------|---------|
-| **Fetch** | Retrieve and filter data | `<Fetch> the <users: List<User>> from the <repository>...` |
-| **Filter** | Filter existing collection | `<Filter> the <active: List<User>> from the <users>...` |
-| **Map** | Transform to different type | `<Map> the <summaries: List<UserSummary>> from the <users>.` |
-| **Reduce** | Aggregate to single value | `<Reduce> the <total: Float> from the <orders> with sum(<amount>).` |
+| **Fetch** | Retrieve and filter data | `<Fetch> the <users> from the <repository>...` |
+| **Filter** | Filter existing collection | `<Filter> the <active> from the <users>...` |
+| **Map** | Transform to different type | `<Map> the <summaries> from the <users>.` |
+| **Reduce** | Aggregate to single value | `<Reduce> the <total> from the <orders> with sum(<amount>).` |
+
+### Type Annotations (Optional)
+
+Type annotations are **optional** since ARO infers result types. When needed, use `as Type` after the result:
+
+```aro
+(* Without type annotation - inferred *)
+<Filter> the <active-users> from the <users> where <active> is true.
+
+(* With explicit type annotation *)
+<Filter> the <active-users> as List<User> from the <users> where <active> is true.
+
+(* Alternative colon syntax also works *)
+<Filter> the <active-users: List<User>> from the <users> where <active> is true.
+```
+
+See [ARO-0038: Optional Type Annotations](../Proposals/ARO-0038-as-type-annotation.md) for details.
 
 ---
 
