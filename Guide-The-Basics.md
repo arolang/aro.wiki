@@ -186,9 +186,29 @@ Articles are syntactically required but don't affect semantics.
 
 ### Usage Rules
 
-- Use `a` before consonant sounds
-- Use `an` before vowel sounds
-- Use `the` for specific references
+Use English phonetic rules for articles:
+
+| Sound | Article | Examples |
+|-------|---------|----------|
+| Vowel sound | `an` | an OK, an HTTP, an hour, an error |
+| Consonant sound | `a` | a Created, a URL, a user, a response |
+
+Use `the` for specific references to previously mentioned or unique items.
+
+### Acronym Edge Cases
+
+When using acronyms, choose the article based on how the acronym **sounds** when spoken, not the first letter:
+
+| Word | Article | Reason |
+|------|---------|--------|
+| OK | an | "oh-kay" starts with vowel sound |
+| HTTP | an | "aitch-tee-tee-pee" starts with vowel sound |
+| URL | a | "you-are-ell" starts with consonant sound |
+| JSON | a | "jay-son" starts with consonant sound |
+| XML | an | "ex-em-ell" starts with vowel sound |
+| API | an | "ay-pee-eye" starts with vowel sound |
+
+> **Note**: Use the **sound**, not the letter. "URL" starts with "U" but sounds like "you", so use "a URL".
 
 ## Prepositions
 
