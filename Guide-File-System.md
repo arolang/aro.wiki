@@ -103,6 +103,7 @@ ARO automatically detects the file format based on the extension and serializes/
 | `.html` | HTML | HTML table |
 | `.txt` | Plain Text | key=value pairs |
 | `.sql` | SQL | INSERT statements |
+| `.log` | Log | Date-prefixed entries |
 | `.obj` | Binary | Raw binary data |
 
 ### Writing to Different Formats
@@ -135,6 +136,10 @@ Same data, different formats - just change the extension:
 
 (* SQL INSERT statements *)
 <Write> the <users> to "./backup/users.sql".
+
+(* Log file - date-prefixed entries *)
+<Write> the <message> to "./app.log" with "Server started".
+<Append> the <entry> to "./app.log" with "User logged in".
 ```
 
 ### Reading with Format Detection

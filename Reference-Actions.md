@@ -229,6 +229,7 @@ The file extension determines how content is parsed:
 | `.tsv` | Array of Objects (headers as keys) |
 | `.xml` | Object (nested) |
 | `.txt` | Object (key=value pairs) |
+| `.log` | String (write-only) |
 | `.obj`, unknown | Binary Data |
 
 **Examples:**
@@ -688,6 +689,7 @@ The file extension determines the output format:
 | `.html` | HTML | HTML table element |
 | `.txt` | Plain Text | key=value pairs |
 | `.sql` | SQL | INSERT statements |
+| `.log` | Log | Date-prefixed entries |
 | `.obj`, unknown | Binary | Raw bytes |
 
 **Examples:**
