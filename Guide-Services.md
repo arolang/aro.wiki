@@ -13,78 +13,9 @@ All external service invocations use the same pattern:
 | Component | Description |
 |-----------|-------------|
 | `result` | Variable to store the result |
-| `service` | Service name (e.g., `http`, `postgres`, `ffmpeg`) |
-| `method` | Method to invoke (e.g., `get`, `query`, `transcode`) |
+| `service` | Service name (e.g., `postgres`, `ffmpeg`, `redis`) |
+| `method` | Method to invoke (e.g., `query`, `execute`, `transcode`) |
 | `args` | Key-value arguments |
-
-## Built-in Services
-
-### HTTP Client
-
-The `http` service provides HTTP request capabilities.
-
-**GET Request:**
-```aro
-<Call> the <response> from the <http: get> with {
-    url: "https://api.example.com/users"
-}.
-```
-
-**GET with Headers:**
-```aro
-<Call> the <response> from the <http: get> with {
-    url: "https://api.example.com/protected",
-    headers: { "Authorization": "Bearer token123" }
-}.
-```
-
-**POST Request:**
-```aro
-<Call> the <response> from the <http: post> with {
-    url: "https://api.example.com/users",
-    body: { name: "Alice", email: "alice@example.com" },
-    headers: { "Content-Type": "application/json" }
-}.
-```
-
-**Other Methods:**
-```aro
-(* PUT request *)
-<Call> the <response> from the <http: put> with {
-    url: "https://api.example.com/users/123",
-    body: { name: "Alice Updated" }
-}.
-
-(* PATCH request *)
-<Call> the <response> from the <http: patch> with {
-    url: "https://api.example.com/users/123",
-    body: { status: "active" }
-}.
-
-(* DELETE request *)
-<Call> the <response> from the <http: delete> with {
-    url: "https://api.example.com/users/123"
-}.
-```
-
-**Response Format:**
-```json
-{
-    "status": 200,
-    "headers": { "Content-Type": "application/json" },
-    "body": { ... }
-}
-```
-
-### HTTP Method Reference
-
-| Method | Arguments | Description |
-|--------|-----------|-------------|
-| `get` | `url`, `headers?` | HTTP GET request |
-| `post` | `url`, `body`, `headers?` | HTTP POST request |
-| `put` | `url`, `body`, `headers?` | HTTP PUT request |
-| `patch` | `url`, `body`, `headers?` | HTTP PATCH request |
-| `delete` | `url`, `headers?` | HTTP DELETE request |
 
 ## Creating Custom Services
 
@@ -321,19 +252,20 @@ The `aro_plugin_init` function returns JSON:
 
 ## Common Service Examples
 
-### HTTP API Client
+### External API (using Request action)
 
 ```aro
 (Fetch Weather: External API) {
-    <Call> the <response> from the <http: get> with {
-        url: "https://api.weather.com/current",
+    (* Use the built-in Request action for HTTP calls *)
+    <Request> the <weather> from "https://api.weather.com/current" with {
         headers: { "Authorization": "Bearer ${API_KEY}" }
     }.
 
-    <Extract> the <weather> from the <response: body>.
     <Return> an <OK: status> with <weather>.
 }
 ```
+
+> **Note:** HTTP requests use the built-in `Request` action, not `Call`. See [Actions](Guide-Actions#request) for details.
 
 ### Database Query
 
