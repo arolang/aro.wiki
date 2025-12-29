@@ -4,12 +4,12 @@ ARO provides built-in HTTP server capabilities using a **contract-first** approa
 
 ## Contract-First HTTP
 
-ARO uses OpenAPI contracts (`openapi.yaml`) to define HTTP routes. The HTTP server automatically starts when an `openapi.yaml` file is present in your application directory.
+ARO uses OpenAPI contracts to define HTTP routes. The HTTP server automatically starts when a contract file is present in your application directory. The runtime looks for files in this precedence order: `openapi.yaml`, `openapi.yml`, `openapi.json`.
 
 **Key Principles:**
-1. Routes are defined in `openapi.yaml`, not in ARO code
+1. Routes are defined in your OpenAPI contract, not in ARO code
 2. Feature set names must match `operationId` values from the contract
-3. No HTTP server without a contract (no `openapi.yaml` = no server)
+3. No HTTP server without a contract (no OpenAPI file = no server)
 
 ## Application Structure
 
@@ -139,11 +139,13 @@ The HTTP server starts automatically. Use `<Keepalive>` to keep the application 
 
 ## HTTP Client
 
-For making outgoing HTTP requests:
+For making outgoing HTTP requests, use the `<Request>` action:
 
 ```aro
-<Fetch> the <data> from "https://api.example.com/resource".
+<Request> the <data> from "https://api.example.com/resource".
 ```
+
+For more details on HTTP client functionality including configuration objects, headers, and POST/PUT requests, see [HTTP Client](Guide-HTTP-Client).
 
 ## Next Steps
 
