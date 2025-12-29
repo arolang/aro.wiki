@@ -84,6 +84,142 @@ Directories are created automatically when writing:
 <Write> the <report> to the <file: "./reports/2024/01/daily.txt">.
 ```
 
+## Format-Aware File I/O
+
+ARO automatically detects the file format based on the extension and serializes/deserializes data accordingly. Write to `.json` and get JSON. Write to `.csv` and get CSV. No manual serialization needed.
+
+### Supported Formats
+
+| Extension | Format | Description |
+|-----------|--------|-------------|
+| `.json` | JSON | Pretty-printed JSON |
+| `.jsonl`, `.ndjson` | JSON Lines | One JSON object per line |
+| `.yaml`, `.yml` | YAML | Human-readable YAML |
+| `.toml` | TOML | Configuration format |
+| `.xml` | XML | Variable name as root element |
+| `.csv` | CSV | Comma-separated with headers |
+| `.tsv` | TSV | Tab-separated with headers |
+| `.md` | Markdown | Markdown table |
+| `.html` | HTML | HTML table |
+| `.txt` | Plain Text | key=value pairs |
+| `.sql` | SQL | INSERT statements |
+| `.obj` | Binary | Raw binary data |
+
+### Writing to Different Formats
+
+Same data, different formats - just change the extension:
+
+```aro
+<Create> the <users> with [
+    { "id": 1, "name": "Alice", "email": "alice@example.com" },
+    { "id": 2, "name": "Bob", "email": "bob@example.com" }
+].
+
+(* JSON - pretty printed *)
+<Write> the <users> to "./output/users.json".
+
+(* JSON Lines - one object per line, compact *)
+<Write> the <users> to "./output/users.jsonl".
+
+(* YAML - human readable *)
+<Write> the <users> to "./output/users.yaml".
+
+(* CSV - spreadsheet friendly *)
+<Write> the <users> to "./output/users.csv".
+
+(* XML - variable name becomes root element *)
+<Write> the <users> to "./output/users.xml".
+
+(* Markdown table *)
+<Write> the <users> to "./docs/users.md".
+
+(* SQL INSERT statements *)
+<Write> the <users> to "./backup/users.sql".
+```
+
+### Reading with Format Detection
+
+When reading, the extension determines how content is parsed:
+
+```aro
+(* JSON - parsed to object/array *)
+<Read> the <config> from "./settings.json".
+
+(* JSON Lines - parsed to array of objects *)
+<Read> the <events> from "./logs/events.jsonl".
+
+(* CSV - parsed to array with headers as keys *)
+<Read> the <records> from "./data.csv".
+
+(* YAML - parsed to object/array *)
+<Read> the <settings> from "./config.yaml".
+```
+
+### Bypassing Format Detection
+
+Use the `String` qualifier to read raw content without parsing:
+
+```aro
+(* Read as raw string, no JSON parsing *)
+<Read> the <raw-json: String> from "./data.json".
+```
+
+### CSV/TSV Options
+
+CSV and TSV support custom options:
+
+```aro
+(* Custom delimiter *)
+<Write> the <data> to "./export.csv" with { delimiter: ";" }.
+
+(* Without header row *)
+<Write> the <data> to "./export.csv" with { header: false }.
+
+(* Read with custom options *)
+<Read> the <data> from "./import.csv" with { delimiter: ";", header: false }.
+```
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `delimiter` | String | `,` / `\t` | Field separator |
+| `header` | Boolean | `true` | Include/expect header row |
+| `quote` | String | `"` | Quote character |
+
+### Multi-Format Export Pattern
+
+A common pattern is exporting data to multiple formats:
+
+```aro
+(exportData: Export API) {
+    <Retrieve> the <users> from the <user-repository>.
+
+    (* Export to multiple formats *)
+    <Write> the <users> to "./export/users.json".
+    <Write> the <users> to "./export/users.csv".
+    <Write> the <users> to "./export/users.yaml".
+    <Write> the <users> to "./docs/users.md".
+
+    <Return> an <OK: status> with "Exported to 4 formats".
+}
+```
+
+### Round-Trip Example
+
+Read from one format, write to another:
+
+```aro
+(convertData: Data Conversion) {
+    (* Read CSV input *)
+    <Read> the <records> from "./input/data.csv".
+
+    (* Write to JSON and YAML *)
+    <Write> the <records> to "./output/data.json".
+    <Write> the <records> to "./output/data.yaml".
+
+    <Return> an <OK: status> for the <conversion>.
+}
+```
+
 ## Deleting Files
 
 ```aro

@@ -205,20 +205,66 @@ After a request, these variables are available:
 
 ### Read
 
-Reads from files.
+Reads from files with automatic format detection based on file extension.
 
 **Syntax:**
 ```aro
 <Read> the <result> from the <file: path>.
 <Read> the <result: type> from the <file: path>.
+<Read> the <result> from <path>.
+<Read> the <result> from <path> with { options }.
 ```
+
+**Format Detection:**
+
+The file extension determines how content is parsed:
+
+| Extension | Parses To |
+|-----------|-----------|
+| `.json` | Object or Array |
+| `.jsonl`, `.ndjson` | Array of Objects |
+| `.yaml`, `.yml` | Object or Array |
+| `.toml` | Object |
+| `.csv` | Array of Objects (headers as keys) |
+| `.tsv` | Array of Objects (headers as keys) |
+| `.xml` | Object (nested) |
+| `.txt` | Object (key=value pairs) |
+| `.obj`, unknown | Binary Data |
 
 **Examples:**
 ```aro
+(* Text file *)
 <Read> the <content> from the <file: "./data.txt">.
-<Read> the <config: JSON> from the <file: "./config.json">.
+
+(* JSON - automatically parsed *)
+<Read> the <config> from "./settings.json".
+
+(* JSON Lines - parsed to array *)
+<Read> the <events> from "./logs/events.jsonl".
+
+(* CSV - parsed with headers as keys *)
+<Read> the <records> from "./data.csv".
+
+(* YAML configuration *)
+<Read> the <settings> from "./config.yaml".
+
+(* Binary file *)
 <Read> the <image: bytes> from the <file: "./logo.png">.
+
+(* Bypass parsing - read as raw string *)
+<Read> the <raw-json: String> from "./data.json".
+
+(* CSV with custom options *)
+<Read> the <data> from "./import.csv" with { delimiter: ";", header: false }.
 ```
+
+**CSV/TSV Options:**
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `delimiter` | String | `,` / `\t` | Field separator |
+| `header` | Boolean | `true` | Expect header row |
+| `quote` | String | `"` | Quote character |
 
 **Valid Prepositions:** `from`
 
@@ -616,18 +662,71 @@ Emits domain events.
 
 ### Write
 
-Writes to files.
+Writes to files with automatic format detection based on file extension.
 
 **Syntax:**
 ```aro
 <Write> the <data> to the <file: path>.
+<Write> the <data> to <path>.
+<Write> the <data> to <path> with { options }.
 ```
+
+**Format Detection:**
+
+The file extension determines the output format:
+
+| Extension | Format | Output |
+|-----------|--------|--------|
+| `.json` | JSON | Pretty-printed JSON |
+| `.jsonl`, `.ndjson` | JSON Lines | One JSON object per line |
+| `.yaml`, `.yml` | YAML | Human-readable YAML |
+| `.toml` | TOML | TOML tables |
+| `.csv` | CSV | Comma-separated with headers |
+| `.tsv` | TSV | Tab-separated with headers |
+| `.xml` | XML | XML with variable name as root |
+| `.md` | Markdown | Markdown table |
+| `.html` | HTML | HTML table element |
+| `.txt` | Plain Text | key=value pairs |
+| `.sql` | SQL | INSERT statements |
+| `.obj`, unknown | Binary | Raw bytes |
 
 **Examples:**
 ```aro
+(* Text file *)
 <Write> the <content> to the <file: "./output.txt">.
-<Write> the <data: JSON> to the <file: "./data.json">.
+
+(* JSON - automatically serialized *)
+<Write> the <users> to "./output/users.json".
+
+(* JSON Lines - compact, one per line *)
+<Write> the <events> to "./logs/events.jsonl".
+
+(* CSV - spreadsheet friendly *)
+<Write> the <report> to "./export/report.csv".
+
+(* YAML - human readable *)
+<Write> the <config> to "./settings.yaml".
+
+(* XML - variable name becomes root element *)
+<Write> the <products> to "./catalog/products.xml".
+
+(* Markdown table *)
+<Write> the <summary> to "./docs/summary.md".
+
+(* SQL INSERT statements *)
+<Write> the <users> to "./backup/users.sql".
+
+(* CSV with custom options *)
+<Write> the <data> to "./export.csv" with { delimiter: ";", header: false }.
 ```
+
+**CSV/TSV Options:**
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `delimiter` | String | `,` / `\t` | Field separator |
+| `header` | Boolean | `true` | Include header row |
+| `quote` | String | `"` | Quote character |
 
 **Valid Prepositions:** `to`
 
