@@ -258,7 +258,7 @@ A statement executes only if its `when` condition is true:
 <Send> the <notification> to the <user: email> when <user: email> exists.
 
 (* Log admin access *)
-<Log> the <admin-access> for the <audit> when <user: role> == "admin".
+<Log> the <admin-access> for the <audit> when <user: role> = "admin".
 
 (* Return error when validation fails *)
 <Return> a <BadRequest: status> for the <request> when <user-id> is empty.
