@@ -230,6 +230,7 @@ The file extension determines how content is parsed:
 | `.xml` | Object (nested) |
 | `.txt` | Object (key=value pairs) |
 | `.log` | String (write-only) |
+| `.env` | Object (KEY=VALUE) |
 | `.obj`, unknown | Binary Data |
 
 **Examples:**
@@ -690,6 +691,7 @@ The file extension determines the output format:
 | `.txt` | Plain Text | key=value pairs |
 | `.sql` | SQL | INSERT statements |
 | `.log` | Log | Date-prefixed entries |
+| `.env` | Environment | KEY=VALUE format |
 | `.obj`, unknown | Binary | Raw bytes |
 
 **Examples:**

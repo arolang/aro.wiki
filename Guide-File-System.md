@@ -104,6 +104,7 @@ ARO automatically detects the file format based on the extension and serializes/
 | `.txt` | Plain Text | key=value pairs |
 | `.sql` | SQL | INSERT statements |
 | `.log` | Log | Date-prefixed entries |
+| `.env` | Environment | KEY=VALUE format |
 | `.obj` | Binary | Raw binary data |
 
 ### Writing to Different Formats
@@ -140,6 +141,9 @@ Same data, different formats - just change the extension:
 (* Log file - date-prefixed entries *)
 <Write> the <message> to "./app.log" with "Server started".
 <Append> the <entry> to "./app.log" with "User logged in".
+
+(* Environment file - uppercase keys with underscore nesting *)
+<Write> the <config> to "./.env".
 ```
 
 ### Reading with Format Detection
