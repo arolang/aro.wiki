@@ -256,7 +256,7 @@ For objects, set operations perform deep recursive comparison:
 |-----------|-------|---------|---------|
 | **intersect** | Elements in both (multiset) | Chars in both | Keys with matching values |
 | **difference** | In A, not in B | Chars in A, not in B | Keys in A, not matching B |
-| **union** | All unique elements | All unique chars | Merge (A wins conflicts) |
+| **union** | A preserved + unique from B | A preserved + unique from B | Merge (A wins conflicts) |
 
 ## Extending via Plugins
 
