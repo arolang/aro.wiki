@@ -188,6 +188,76 @@ Compute supports arithmetic expressions with these operators:
 <Compute> the <greeting> from "Hello, " ++ <name> ++ "!".
 ```
 
+## Set Operations
+
+ARO provides three polymorphic set operations that work across Lists, Strings, and Objects.
+
+### Operations
+
+| Operation | Description | Syntax |
+|-----------|-------------|--------|
+| `intersect` | Elements in both | `<Compute> the <result: intersect> from <a> with <b>.` |
+| `difference` | Elements in A not in B | `<Compute> the <result: difference> from <a> with <b>.` |
+| `union` | All unique elements | `<Compute> the <result: union> from <a> with <b>.` |
+
+### List Operations
+
+```aro
+<Create> the <list-a> with [2, 3, 5].
+<Create> the <list-b> with [1, 2, 3, 4].
+
+<Compute> the <common: intersect> from <list-a> with <list-b>.
+(* Result: [2, 3] *)
+
+<Compute> the <only-in-a: difference> from <list-a> with <list-b>.
+(* Result: [5] *)
+
+<Compute> the <all: union> from <list-a> with <list-b>.
+(* Result: [2, 3, 5, 1, 4] *)
+```
+
+### Multiset Semantics
+
+When lists contain duplicates, intersect preserves duplicates up to the minimum count:
+
+```aro
+<Create> the <a> with [1, 2, 2, 3].
+<Create> the <b> with [2, 2, 2, 4].
+
+<Compute> the <common: intersect> from <a> with <b>.
+(* Result: [2, 2] — two 2s appear in both *)
+```
+
+### String Operations
+
+```aro
+<Compute> the <shared: intersect> from "hello" with "bello".
+(* Result: "ello" *)
+
+<Compute> the <unique: difference> from "hello" with "bello".
+(* Result: "h" *)
+```
+
+### Object Operations (Deep)
+
+For objects, set operations perform deep recursive comparison:
+
+```aro
+<Create> the <obj-a> with { name: "Alice", age: 30 }.
+<Create> the <obj-b> with { name: "Alice", age: 31 }.
+
+<Compute> the <common: intersect> from <obj-a> with <obj-b>.
+(* Result: { name: "Alice" } — only matching key-value pairs *)
+```
+
+### Type Behavior Summary
+
+| Operation | Lists | Strings | Objects |
+|-----------|-------|---------|---------|
+| **intersect** | Elements in both (multiset) | Chars in both | Keys with matching values |
+| **difference** | In A, not in B | Chars in A, not in B | Keys in A, not matching B |
+| **union** | All unique elements | All unique chars | Merge (A wins conflicts) |
+
 ## Extending via Plugins
 
 The `ComputationService` protocol allows plugins to add custom computations.

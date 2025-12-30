@@ -26,7 +26,7 @@ Complete reference for all built-in actions in ARO.
 | **Copy** | OWN | Copy file/directory | `<Copy> the <file: "./a.txt"> to the <destination: "./b.txt">.` |
 | **Move** | OWN | Move/rename file | `<Move> the <file: "./old.txt"> to the <destination: "./new.txt">.` |
 | **Map** | OWN | Transform collection elements | `<Map> the <names> from the <users: name>.` |
-| **Filter** | OWN | Select matching elements | `<Filter> the <active> from the <users> where status = "active".` |
+| **Filter** | OWN | Select matching elements | `<Filter> the <active> from the <users> where status = "active".` `where status not in <excluded>.` |
 | **Reduce** | OWN | Aggregate collection | `<Reduce> the <total> as Float from the <items> with sum(<amount>).` |
 | **Sort** | OWN | Order collection | `<Sort> the <users> by <name>.` |
 | **Split** | OWN | Split string by regex | `<Split> the <parts> from the <string> by /,/.` |
@@ -362,23 +362,68 @@ Creates new data structures.
 
 ### Compute
 
-Performs calculations.
+Performs calculations and data transformations.
 
 **Syntax:**
 ```aro
 <Compute> the <result> for the <input>.
 <Compute> the <result> from <expression>.
+<Compute> the <result: operation> from the <input>.
+<Compute> the <result: operation> from <a> with <b>.
 ```
+
+**Built-in Operations:**
+
+| Operation | Description | Example |
+|-----------|-------------|---------|
+| `length` / `count` | Count elements | `<Compute> the <len: length> from <text>.` |
+| `uppercase` | Convert to UPPERCASE | `<Compute> the <upper: uppercase> from <text>.` |
+| `lowercase` | Convert to lowercase | `<Compute> the <lower: lowercase> from <text>.` |
+| `hash` | Compute hash value | `<Compute> the <h: hash> from <password>.` |
+| `intersect` | Elements in both | `<Compute> the <common: intersect> from <a> with <b>.` |
+| `difference` | Elements in A not in B | `<Compute> the <diff: difference> from <a> with <b>.` |
+| `union` | All unique elements | `<Compute> the <all: union> from <a> with <b>.` |
 
 **Examples:**
 ```aro
+(* Basic operations *)
 <Compute> the <total> for the <items>.
 <Compute> the <hash> for the <password>.
-<Compute> the <tax> for the <subtotal>.
 <Compute> the <sum> from <a> + <b>.
+
+(* Qualifier-as-name syntax *)
+<Compute> the <greeting-length: length> from the <greeting>.
+<Compute> the <farewell-length: length> from the <farewell>.
+
+(* Set operations on lists *)
+<Create> the <list-a> with [2, 3, 5].
+<Create> the <list-b> with [1, 2, 3, 4].
+<Compute> the <common: intersect> from <list-a> with <list-b>.
+(* Result: [2, 3] *)
+
+<Compute> the <only-in-a: difference> from <list-a> with <list-b>.
+(* Result: [5] *)
+
+(* Set operations on strings *)
+<Compute> the <shared: intersect> from "hello" with "bello".
+(* Result: "ello" *)
+
+(* Set operations on objects (deep comparison) *)
+<Create> the <obj-a> with { name: "Alice", age: 30 }.
+<Create> the <obj-b> with { name: "Alice", age: 31 }.
+<Compute> the <common: intersect> from <obj-a> with <obj-b>.
+(* Result: { name: "Alice" } *)
 ```
 
-**Valid Prepositions:** `for`, `from`
+**Set Operation Type Behavior:**
+
+| Operation | Lists | Strings | Objects |
+|-----------|-------|---------|---------|
+| `intersect` | Elements in both (multiset) | Chars in both | Keys with matching values |
+| `difference` | In A, not in B | Chars in A, not in B | Keys in A, not matching B |
+| `union` | All unique elements | All unique chars | Merge (A wins conflicts) |
+
+**Valid Prepositions:** `for`, `from`, `with`
 
 ---
 
@@ -512,6 +557,70 @@ Combines two data structures together. The source values are merged into the tar
 - **Strings**: Source string concatenated to target string
 
 **Valid Prepositions:** `with`, `into`, `from`
+
+---
+
+### Filter
+
+Selects elements from a collection that match a predicate.
+
+**Syntax:**
+```aro
+<Filter> the <result> from the <collection> where <condition>.
+```
+
+**Comparison Operators:**
+
+| Operator | Description | Example |
+|----------|-------------|---------|
+| `is`, `=` | Equality | `<status> is "active"` |
+| `is not`, `!=` | Inequality | `<role> is not "guest"` |
+| `>`, `>=`, `<`, `<=` | Comparison | `<age> >= 18` |
+| `in` | Set membership | `<status> in ["a", "b"]` |
+| `not in` | Set exclusion | `<status> not in <excluded>` |
+| `between` | Range | `<price> between 10 and 100` |
+| `contains` | Substring | `<name> contains "test"` |
+| `starts with` | Prefix match | `<email> starts with "admin"` |
+| `ends with` | Suffix match | `<file> ends with ".pdf"` |
+| `matches` | Regex pattern | `<email> matches /^admin@/i` |
+
+**Examples:**
+```aro
+(* Basic filtering *)
+<Filter> the <admins> from the <users>
+    where <role> is "admin".
+
+<Filter> the <high-value> from the <orders>
+    where <amount> > 1000.
+
+(* Multiple conditions *)
+<Filter> the <active-premium> from the <users>
+    where <status> is "active" and <tier> is "premium".
+
+(* Set membership with CSV string *)
+<Filter> the <pending> from the <orders>
+    where <status> in "pending,processing".
+
+(* Set membership with array variable *)
+<Create> the <exclude-statuses> with ["cancelled", "refunded"].
+<Filter> the <active> from the <orders>
+    where <status> not in <exclude-statuses>.
+
+(* Combined with other conditions *)
+<Filter> the <valid-orders> from the <orders>
+    where <amount> > 0 and <status> not in <exclude-statuses>.
+
+(* Regex matching *)
+<Filter> the <admins> from the <users>
+    where <email> matches /^admin@|@admin\./i.
+```
+
+**Set Membership Notes:**
+- The `in` and `not in` operators accept either a CSV string or an array variable
+- CSV string syntax: `<field> in "value1,value2,value3"`
+- Array syntax: `<field> not in <array-variable>`
+
+**Valid Prepositions:** `from` (with `where` clause)
 
 ---
 
