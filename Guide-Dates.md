@@ -8,7 +8,7 @@ The `<now>` variable is always available without declaration. It returns the cur
 
 ```aro
 (* Log current time *)
-<Log> the <current-time> for the <console> with <now>.
+<Log> <now> to the <console>.
 ```
 
 Output: `2025-12-29T15:20:49Z`
@@ -19,15 +19,15 @@ Access `<now>` in different timezones using qualifiers:
 
 ```aro
 (* UTC (default) *)
-<Log> the <utc> for the <console> with <now: utc>.
+<Log> <now: utc> to the <console>.
 
 (* Local system time *)
-<Log> the <local> for the <console> with <now: local>.
+<Log> <now: local> to the <console>.
 
 (* IANA timezone names *)
-<Log> the <berlin> for the <console> with <now: Europe/Berlin>.
-<Log> the <new-york> for the <console> with <now: America/New_York>.
-<Log> the <tokyo> for the <console> with <now: Asia/Tokyo>.
+<Log> <now: Europe/Berlin> to the <console>.
+<Log> <now: America/New_York> to the <console>.
+<Log> <now: Asia/Tokyo> to the <console>.
 ```
 
 ## Date Properties
@@ -175,11 +175,11 @@ Check if a date falls within a range using `in` operator in when clauses:
 
 ```aro
 when <booking-date> in <vacation> {
-    <Log> the <msg> for the <console> with "Booking is during vacation".
+    <Log> "Booking is during vacation" to the <console>.
 }
 
 when <check-date> not in <vacation> {
-    <Log> the <msg> for the <console> with "Date is outside vacation period".
+    <Log> "Date is outside vacation period" to the <console>.
 }
 ```
 
@@ -236,16 +236,16 @@ Compare dates in when clauses:
 ```aro
 (* Before/after comparisons *)
 when <booking-date> before <deadline> {
-    <Log> the <msg> for the <console> with "Booking is before deadline".
+    <Log> "Booking is before deadline" to the <console>.
 }
 
 when <event-date> after <now> {
-    <Log> the <msg> for the <console> with "Event is in the future".
+    <Log> "Event is in the future" to the <console>.
 }
 
 (* Combined with other conditions *)
 when <order-date> after <start> and <order-date> before <end> {
-    <Log> the <msg> for the <console> with "Order is within the period".
+    <Log> "Order is within the period" to the <console>.
 }
 ```
 
@@ -253,10 +253,10 @@ when <order-date> after <start> and <order-date> before <end> {
 
 ```aro
 (Application-Start: Booking System) {
-    <Log> the <header> for the <console> with "=== Booking System ===".
+    <Log> "=== Booking System ===" to the <console>.
 
     (* Get current time *)
-    <Log> the <current> for the <console> with <now>.
+    <Log> <now> to the <console>.
 
     (* Parse booking deadline *)
     <Compute> the <deadline: date> from "2025-12-31T23:59:59Z".
@@ -264,21 +264,21 @@ when <order-date> after <start> and <order-date> before <end> {
     (* Calculate days remaining *)
     <Compute> the <remaining: distance> from <now> to <deadline>.
     <Extract> the <days-left> from the <remaining: days>.
-    <Log> the <days-msg> for the <console> with <days-left>.
+    <Log> <days-left> to the <console>.
 
     (* Check if booking is still open *)
     when <now> before <deadline> {
-        <Log> the <open-msg> for the <console> with "Bookings are still open!".
+        <Log> "Bookings are still open!" to the <console>.
     }
 
     (* Format deadline for display *)
     <Compute> the <formatted-deadline: format> from <deadline> with "MMMM dd, yyyy".
-    <Log> the <deadline-msg> for the <console> with <formatted-deadline>.
+    <Log> <formatted-deadline> to the <console>.
 
     (* Create weekly reminder schedule *)
     <Create> the <reminders: recurrence> with "every monday".
     <Extract> the <next-reminder> from the <reminders: next>.
-    <Log> the <reminder-msg> for the <console> with <next-reminder>.
+    <Log> <next-reminder> to the <console>.
 
     <Return> an <OK: status> for the <booking-system>.
 }

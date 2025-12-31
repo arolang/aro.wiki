@@ -93,7 +93,7 @@ Triggered by file system changes:
 (* File deleted *)
 (Log Deletion: FileDeleted Handler) {
     <Extract> the <path> from the <event: path>.
-    <Log> the <message> for the <console> with "File deleted: ${path}".
+    <Log> "File deleted: ${path}" to the <console>.
     <Return> an <OK: status> for the <logging>.
 }
 ```
@@ -107,7 +107,7 @@ Triggered by TCP connections:
 (Handle Connection: ClientConnected Handler) {
     <Extract> the <client-id> from the <event: connectionId>.
     <Extract> the <address> from the <event: remoteAddress>.
-    <Log> the <message> for the <console> with "Client connected: ${address}".
+    <Log> "Client connected: ${address}" to the <console>.
     <Return> an <OK: status> for the <connection>.
 }
 
@@ -123,7 +123,7 @@ Triggered by TCP connections:
 (* Client disconnected *)
 (Handle Disconnect: ClientDisconnected Handler) {
     <Extract> the <client-id> from the <event: connectionId>.
-    <Log> the <message> for the <console> with "Client disconnected: ${client-id}".
+    <Log> "Client disconnected: ${client-id}" to the <console>.
     <Return> an <OK: status> for the <cleanup>.
 }
 ```
@@ -166,8 +166,8 @@ The `{repository-name}` must match a repository name (ending in `-repository`).
     <Extract> the <entityId> from the <event: entityId>.
     <Extract> the <repositoryName> from the <event: repositoryName>.
 
-    <Log> the <audit: message> for the <console>
-        with "[AUDIT] " + <repositoryName> + ": " + <changeType> + " (id: " + <entityId> + ")".
+    <Compute> the <message> from "[AUDIT] " + <repositoryName> + ": " + <changeType> + " (id: " + <entityId> + ")".
+    <Log> <message> to the <console>.
 
     <Return> an <OK: status> for the <audit>.
 }
@@ -181,7 +181,8 @@ The `{repository-name}` must match a repository name (ending in `-repository`).
     <Extract> the <oldValue> from the <event: oldValue>.
     <Extract> the <newValue> from the <event: newValue>.
 
-    <Log> the <message> for the <console> with "User changed: " + <changeType>.
+    <Compute> the <message> from "User changed: " + <changeType>.
+    <Log> <message> to the <console>.
 
     (* Compare old and new values for updates *)
     <Return> an <OK: status> for the <tracking>.
@@ -233,7 +234,7 @@ Multiple handlers can respond to the same event:
 (* Handler 1: Log the file *)
 (Log Upload: FileCreated Handler) {
     <Extract> the <path> from the <event: path>.
-    <Log> the <message> for the <console> with "File uploaded: ${path}".
+    <Log> "File uploaded: ${path}" to the <console>.
     <Return> an <OK: status> for the <logging>.
 }
 
@@ -311,8 +312,8 @@ The `fieldName` filters which field's transitions to observe. The optional `<fro
     <Extract> the <fromState> from the <transition: fromState>.
     <Extract> the <toState> from the <transition: toState>.
 
-    <Log> the <audit: message> for the <console>
-        with "[AUDIT] Order ${orderId}: ${fromState} -> ${toState}".
+    <Compute> the <message> from "[AUDIT] Order ${orderId}: ${fromState} -> ${toState}".
+    <Log> <message> to the <console>.
 
     <Return> an <OK: status> for the <audit>.
 }
@@ -354,7 +355,7 @@ Multiple observers can react to the same transition:
 ```aro
 (* Observer 1: Audit all transitions *)
 (Log Transitions: status StateObserver) {
-    <Log> the <message> for the <console> with "State changed".
+    <Log> "State changed" to the <console>.
     <Return> an <OK: status> for the <logging>.
 }
 
@@ -474,7 +475,7 @@ For applications that need to stay alive to process events (servers, file watche
 
 ```aro
 (Application-Start: File Watcher) {
-    <Log> the <startup: message> for the <console> with "Starting file watcher...".
+    <Log> "Starting file watcher..." to the <console>.
 
     (* Start watching a directory *)
     <Watch> the <directory: "./uploads"> as <file-monitor>.
@@ -499,7 +500,7 @@ The `<Keepalive>` action:
 (* Good - single responsibility *)
 (Log File Upload: FileCreated Handler) {
     <Extract> the <path> from the <event: path>.
-    <Log> the <message> for the <console> with "Uploaded: ${path}".
+    <Log> "Uploaded: ${path}" to the <console>.
     <Return> an <OK: status> for the <logging>.
 }
 

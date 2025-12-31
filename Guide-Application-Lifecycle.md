@@ -46,7 +46,7 @@ The entry point for every ARO application.
 
 ```aro
 (Application-Start: My Application) {
-    <Log> the <startup: message> for the <console> with "Starting application...".
+    <Log> "Starting application..." to the <console>.
     <Return> an <OK: status> for the <startup>.
 }
 ```
@@ -55,7 +55,7 @@ The entry point for every ARO application.
 
 ```aro
 (Application-Start: E-Commerce Platform) {
-    <Log> the <startup: message> for the <console> with "Starting E-Commerce Platform...".
+    <Log> "Starting E-Commerce Platform..." to the <console>.
 
     (* Load configuration *)
     <Read> the <config: JSON> from the <file: "./config.json">.
@@ -73,7 +73,7 @@ The entry point for every ARO application.
     (* Start background scheduler *)
     <Start> the <scheduler>.
 
-    <Log> the <ready: message> for the <console> with "Platform ready on port ${config.server.port}".
+    <Log> "Platform ready on port ${config.server.port}" to the <console>.
     <Return> an <OK: status> for the <startup>.
 }
 ```
@@ -108,7 +108,7 @@ Called on graceful shutdown (SIGTERM, SIGINT, or programmatic stop):
 
 ```aro
 (Application-End: Success) {
-    <Log> the <shutdown: message> for the <console> with "Shutting down gracefully...".
+    <Log> "Shutting down gracefully..." to the <console>.
 
     (* Stop accepting new requests *)
     <Stop> the <http-server>.
@@ -116,7 +116,7 @@ Called on graceful shutdown (SIGTERM, SIGINT, or programmatic stop):
     (* Close database connections *)
     <Close> the <database-connections>.
 
-    <Log> the <shutdown: complete> for the <console> with "Shutdown complete. Goodbye!".
+    <Log> "Shutdown complete. Goodbye!" to the <console>.
     <Return> an <OK: status> for the <shutdown>.
 }
 ```
@@ -131,8 +131,8 @@ Called when the application crashes or encounters a fatal error:
     <Extract> the <code> from the <shutdown: code>.
     <Extract> the <reason> from the <shutdown: reason>.
 
-    <Log> the <error: message> for the <console> with "FATAL ERROR: ${reason}".
-    <Log> the <error: details> for the <console> with <error>.
+    <Log> "FATAL ERROR: ${reason}" to the <console>.
+    <Log> <error> to the <console>.
 
     (* Send alert to operations *)
     <Send> the <crash-alert> to the <ops-webhook> with {
@@ -386,7 +386,7 @@ paths:
     <Read> the <config> from the <file: "./config.json">.
 
     when <config: database> is empty {
-        <Log> the <error> for the <console> with "Missing database configuration".
+        <Log> "Missing database configuration" to the <console>.
         <Throw> a <ConfigurationError> for the <missing: database>.
     }
 
@@ -402,7 +402,7 @@ paths:
 
 ```aro
 (Application-End: Success) {
-    <Log> the <shutdown: starting> for the <console> with "Initiating graceful shutdown...".
+    <Log> "Initiating graceful shutdown..." to the <console>.
 
     (* 1. Stop accepting new work *)
     <Stop> the <http-server>.
@@ -414,7 +414,7 @@ paths:
     <Close> the <database-connections>.
     <Close> the <cache-connections>.
 
-    <Log> the <shutdown: complete> for the <console> with "Shutdown complete".
+    <Log> "Shutdown complete" to the <console>.
     <Return> an <OK: status> for the <shutdown>.
 }
 ```
@@ -423,20 +423,20 @@ paths:
 
 ```aro
 (Application-Start: Observable App) {
-    <Log> the <lifecycle: event> for the <console> with "APPLICATION_STARTING".
+    <Log> "APPLICATION_STARTING" to the <console>.
 
     <Start> the <http-server> on port 8080.
 
-    <Log> the <lifecycle: event> for the <console> with "APPLICATION_READY".
+    <Log> "APPLICATION_READY" to the <console>.
     <Return> an <OK: status> for the <startup>.
 }
 
 (Application-End: Success) {
-    <Log> the <lifecycle: event> for the <console> with "APPLICATION_STOPPING".
+    <Log> "APPLICATION_STOPPING" to the <console>.
 
     <Stop> the <http-server>.
 
-    <Log> the <lifecycle: event> for the <console> with "APPLICATION_STOPPED".
+    <Log> "APPLICATION_STOPPED" to the <console>.
     <Return> an <OK: status> for the <shutdown>.
 }
 ```

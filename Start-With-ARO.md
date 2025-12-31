@@ -85,13 +85,13 @@ Every ARO application needs exactly ONE `Application-Start` feature set. This is
 
 (Application-Start: Hello World API) {
     (* Log a startup message *)
-    <Log> the <startup: message> for the <console> with "Hello World API starting...".
+    <Log> "Hello World API starting..." to the <console>.
 
     (* Start the HTTP server on port 8000 *)
     <Start> the <http-server> on <port> with 8000.
 
     (* Log ready message *)
-    <Log> the <ready: message> for the <console> with "Server running at http://localhost:8000".
+    <Log> "Server running at http://localhost:8000" to the <console>.
 
     (* Keep the application running to process HTTP requests *)
     <Keepalive> the <application> for the <events>.
@@ -102,7 +102,7 @@ Every ARO application needs exactly ONE `Application-Start` feature set. This is
 
 (* Optional: Handle graceful shutdown *)
 (Application-End: Success) {
-    <Log> the <shutdown: message> for the <console> with "Shutting down...".
+    <Log> "Shutting down..." to the <console>.
     <Stop> the <http-server> for the <application>.
     <Return> an <OK: status> for the <shutdown>.
 }

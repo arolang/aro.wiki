@@ -63,13 +63,13 @@ Formal language specification:
 ```aro
 (* Application entry point *)
 (Application-Start: Hello World) {
-    <Log> the <greeting: message> for the <console> with "Hello, ARO!".
+    <Log> "Hello, ARO!" to the <console>.
     <Return> an <OK: status> for the <startup>.
 }
 
 (* Graceful shutdown *)
 (Application-End: Success) {
-    <Log> the <farewell: message> for the <console> with "Goodbye!".
+    <Log> "Goodbye!" to the <console>.
     <Return> an <OK: status> for the <shutdown>.
 }
 ```

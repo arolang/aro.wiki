@@ -11,7 +11,7 @@ Listen for TCP connections in Application-Start:
 ```aro
 (Application-Start: Socket Server) {
     <Listen> on port 9000 as <socket-server>.
-    <Log> the <message> for the <console> with "Socket server listening on port 9000".
+    <Log> "Socket server listening on port 9000" to the <console>.
     <Return> an <OK: status> for the <startup>.
 }
 ```
@@ -33,7 +33,7 @@ Socket servers emit events for connection lifecycle:
     <Extract> the <connection-id> from the <event: connectionId>.
     <Extract> the <remote-address> from the <event: remoteAddress>.
 
-    <Log> the <message> for the <console> with "Client connected: ${remote-address}".
+    <Log> "Client connected: ${remote-address}" to the <console>.
 
     (* Send welcome message *)
     <Send> the <welcome> to the <event: connection> with "Welcome to the server!".
@@ -50,7 +50,7 @@ Socket servers emit events for connection lifecycle:
     <Extract> the <connection> from the <event: connection>.
     <Extract> the <connection-id> from the <event: connectionId>.
 
-    <Log> the <message> for the <console> with "Received from ${connection-id}: ${data}".
+    <Log> "Received from ${connection-id}: ${data}" to the <console>.
 
     (* Process the data *)
     <Process> the <response> from the <data>.
@@ -69,7 +69,7 @@ Socket servers emit events for connection lifecycle:
     <Extract> the <connection-id> from the <event: connectionId>.
     <Extract> the <reason> from the <event: reason>.
 
-    <Log> the <message> for the <console> with "Client ${connection-id} disconnected: ${reason}".
+    <Log> "Client ${connection-id} disconnected: ${reason}" to the <console>.
 
     (* Clean up client state *)
     <Delete> the <client-state> from the <client-registry> where id = <connection-id>.
@@ -119,11 +119,11 @@ Socket servers emit events for connection lifecycle:
 
     match <type> {
         case "ack" {
-            <Log> the <message> for the <console> with "Message acknowledged".
+            <Log> "Message acknowledged" to the <console>.
         }
         case "error" {
             <Extract> the <error> from the <message: error>.
-            <Log> the <error: message> for the <console> with <error>.
+            <Log> <error> to the <console>.
         }
         case "data" {
             <Process> the <result> from the <message: payload>.
@@ -141,7 +141,7 @@ Socket servers emit events for connection lifecycle:
 ```aro
 (Application-Start: Echo Server) {
     <Listen> on port 9000 as <echo-server>.
-    <Log> the <message> for the <console> with "Echo server listening on port 9000".
+    <Log> "Echo server listening on port 9000" to the <console>.
     <Return> an <OK: status> for the <startup>.
 }
 
@@ -255,7 +255,7 @@ Socket servers emit events for connection lifecycle:
 
 (Handle Disconnect: ClientDisconnected Handler) {
     <Extract> the <reason> from the <event: reason>.
-    <Log> the <message> for the <console> with "Disconnected: ${reason}. Reconnecting...".
+    <Log> "Disconnected: ${reason}. Reconnecting..." to the <console>.
 
     (* Wait before reconnecting *)
     <Wait> for 5 seconds.
@@ -357,7 +357,7 @@ Socket servers emit events for connection lifecycle:
 (Connect to Server: Client Setup) {
     <Connect> to <host: "server.example.com"> on port 9000 as <server>.
 
-    <Log> the <error> for the <console> with "Failed to connect to server" when <server> is empty.
+    <Log> "Failed to connect to server" to the <console> when <server> is empty.
     <Return> a <ServiceUnavailable: status> for the <connection: error> when <server> is empty.
 
     <Return> an <OK: status> for the <connection>.
@@ -373,7 +373,7 @@ Socket servers emit events for connection lifecycle:
     (* Validate data format *)
     <Parse> the <message: JSON> from the <raw-data>.
 
-    <Log> the <warning> for the <console> with "Invalid message format" when <message> is empty.
+    <Log> "Invalid message format" to the <console> when <message> is empty.
     <Return> an <OK: status> for the <validation> when <message> is empty.
 
     <Validate> the <message> for the <message-schema>.
@@ -391,7 +391,7 @@ Socket servers emit events for connection lifecycle:
 
 ```aro
 (Application-End: Success) {
-    <Log> the <message> for the <console> with "Closing all connections...".
+    <Log> "Closing all connections..." to the <console>.
 
     (* Notify all clients *)
     <Broadcast> the <shutdown-notice> to the <socket-server> with "Server shutting down".

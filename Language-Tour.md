@@ -8,7 +8,7 @@ Tradition suggests that the first program in a new language should print "Hello,
 
 ```aro
 (Application-Start: Hello World) {
-    <Log> the <message> for the <console> with "Hello, World!".
+    <Log> "Hello, World!" to the <console>.
     <Return> an <OK: status> for the <startup>.
 }
 ```
@@ -108,7 +108,7 @@ Publish data or send to external systems:
 ```aro
 <Store> the <user> into the <user-repository>.
 <Publish> as <current-user> <user>.
-<Log> the <message> for the <console>.
+<Log> <message> to the <console>.
 <Send> the <email> to the <user: email>.
 ```
 
@@ -135,7 +135,7 @@ The entry point - exactly one per application:
 
 ```aro
 (Application-Start: My Application) {
-    <Log> the <startup: message> for the <console> with "Starting...".
+    <Log> "Starting..." to the <console>.
 
     (* Keep the application running to process events *)
     <Keepalive> the <application> for the <events>.
@@ -151,14 +151,14 @@ Optional exit handlers for cleanup:
 ```aro
 (* Called on graceful shutdown *)
 (Application-End: Success) {
-    <Log> the <shutdown: message> for the <console> with "Shutting down...".
+    <Log> "Shutting down..." to the <console>.
     <Return> an <OK: status> for the <shutdown>.
 }
 
 (* Called on error/crash *)
 (Application-End: Error) {
     <Extract> the <error> from the <shutdown: error>.
-    <Log> the <error: message> for the <console> with <error>.
+    <Log> <error> to the <console>.
     <Return> an <OK: status> for the <error-handling>.
 }
 ```
@@ -233,7 +233,7 @@ Handle TCP connections:
 ```aro
 (Handle Client Connected: ClientConnected Handler) {
     <Extract> the <client-id> from the <event: connectionId>.
-    <Log> the <connection: message> for the <console> with <client-id>.
+    <Log> <client-id> to the <console>.
     <Return> an <OK: status> for the <connection>.
 }
 
@@ -258,7 +258,7 @@ A statement executes only if its `when` condition is true:
 <Send> the <notification> to the <user: email> when <user: email> exists.
 
 (* Log admin access *)
-<Log> the <admin-access> for the <audit> when <user: role> = "admin".
+<Log> <admin-access> to the <audit> when <user: role> = "admin".
 
 (* Return error when validation fails *)
 <Return> a <BadRequest: status> for the <request> when <user-id> is empty.
@@ -362,13 +362,13 @@ paths:
 
 ```aro
 (Application-Start: Product API) {
-    <Log> the <startup: message> for the <console> with "Product API starting...".
+    <Log> "Product API starting..." to the <console>.
     <Keepalive> the <application> for the <events>.
     <Return> an <OK: status> for the <startup>.
 }
 
 (Application-End: Success) {
-    <Log> the <shutdown: message> for the <console> with "Shutting down...".
+    <Log> "Shutting down..." to the <console>.
     <Return> an <OK: status> for the <shutdown>.
 }
 ```
@@ -501,14 +501,14 @@ paths:
 ### main.aro
 ```aro
 (Application-Start: Task Manager) {
-    <Log> the <startup: message> for the <console> with "Starting Task Manager...".
-    <Log> the <ready: message> for the <console> with "Task Manager running on port 8080".
+    <Log> "Starting Task Manager..." to the <console>.
+    <Log> "Task Manager running on port 8080" to the <console>.
     <Keepalive> the <application> for the <events>.
     <Return> an <OK: status> for the <startup>.
 }
 
 (Application-End: Success) {
-    <Log> the <shutdown: message> for the <console> with "Shutting down...".
+    <Log> "Shutting down..." to the <console>.
     <Return> an <OK: status> for the <shutdown>.
 }
 ```
@@ -541,14 +541,14 @@ paths:
 (Log New Task: TaskCreated Handler) {
     <Extract> the <task> from the <event: task>.
     <Extract> the <title> from the <task: title>.
-    <Log> the <notification: message> for the <console> with "New task: ${title}".
+    <Log> "New task: ${title}" to the <console>.
     <Return> an <OK: status> for the <notification>.
 }
 
 (Log Completed Task: TaskCompleted Handler) {
     <Extract> the <task> from the <event: task>.
     <Extract> the <title> from the <task: title>.
-    <Log> the <notification: message> for the <console> with "Completed: ${title}".
+    <Log> "Completed: ${title}" to the <console>.
     <Return> an <OK: status> for the <notification>.
 }
 ```

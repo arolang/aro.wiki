@@ -234,7 +234,7 @@ Prepositions define the relationship between result and object:
 Strings are enclosed in double quotes:
 
 ```aro
-<Log> the <message> for the <console> with "Hello, World!".
+<Log> "Hello, World!" to the <console>.
 ```
 
 ### String Interpolation
@@ -243,7 +243,7 @@ Use `${}` for variable interpolation:
 
 ```aro
 <Create> the <greeting> with "Hello, ${user-name}!".
-<Log> the <message> for the <console> with "User ${user-id} logged in".
+<Log> "User ${user-id} logged in" to the <console>.
 ```
 
 ### Object Literals

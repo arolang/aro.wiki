@@ -43,21 +43,21 @@ These special feature sets manage the application lifecycle:
 ```aro
 (* Entry point - exactly one per application *)
 (Application-Start: My Application) {
-    <Log> the <message> for the <console> with "Starting...".
+    <Log> "Starting..." to the <console>.
     <Keepalive> the <application> for the <events>.
     <Return> an <OK: status> for the <startup>.
 }
 
 (* Called on graceful shutdown - optional, at most one *)
 (Application-End: Success) {
-    <Log> the <message> for the <console> with "Shutting down...".
+    <Log> "Shutting down..." to the <console>.
     <Return> an <OK: status> for the <shutdown>.
 }
 
 (* Called on error - optional, at most one *)
 (Application-End: Error) {
     <Extract> the <error> from the <shutdown: error>.
-    <Log> the <error: message> for the <console> with <error>.
+    <Log> <error> to the <console>.
     <Return> an <OK: status> for the <error-handling>.
 }
 ```

@@ -41,7 +41,7 @@ ARO provides built-in file system operations for reading, writing, and watching 
 (Load Config: Configuration) {
     <Read> the <config: JSON> from the <file: "./config.json">.
 
-    <Log> the <warning> for the <console> with "Config not found, using defaults" when <config> is empty.
+    <Log> "Config not found, using defaults" to the <console> when <config> is empty.
     <Create> the <config> with {
         port: 8080,
         debug: false
@@ -277,7 +277,7 @@ Check if a file exists:
 <Exists> the <found> for the <file: "./config.json">.
 
 when <found> is false {
-    <Log> the <warning> for the <console> with "Config not found!".
+    <Log> "Config not found!" to the <console>.
 }
 ```
 
@@ -305,8 +305,8 @@ Get detailed metadata for a file:
 
 ```aro
 <Stat> the <info> for the <file: "./document.pdf">.
-<Log> the <size> for the <console> with <info: size>.
-<Log> the <modified> for the <console> with <info: modified>.
+<Log> <info: size> to the <console>.
+<Log> <info: modified> to the <console>.
 ```
 
 Get directory metadata:
@@ -367,7 +367,7 @@ Watch directories for changes using the `<Watch>` action:
 
 ```aro
 (Application-Start: File Processor) {
-    <Log> the <startup: message> for the <console> with "Starting file processor".
+    <Log> "Starting file processor" to the <console>.
 
     (* Watch the inbox directory for new files *)
     <Watch> the <file-monitor> for the <directory> with "./inbox".
@@ -416,21 +416,21 @@ Feature sets with business activity `File Event Handler` receive file events. Th
 (* Handle new files *)
 (Handle File Created: File Event Handler) {
     <Extract> the <path> from the <event: path>.
-    <Log> the <file-created: message> for the <console>.
+    <Log> "file created" to the <console>.
     <Return> an <OK: status> for the <event>.
 }
 
 (* Handle modified files *)
 (Handle File Modified: File Event Handler) {
     <Extract> the <path> from the <event: path>.
-    <Log> the <file-modified: message> for the <console>.
+    <Log> "file modified" to the <console>.
     <Return> an <OK: status> for the <event>.
 }
 
 (* Handle deleted files *)
 (Handle File Deleted: File Event Handler) {
     <Extract> the <path> from the <event: path>.
-    <Log> the <file-deleted: message> for the <console>.
+    <Log> "file deleted" to the <console>.
     <Return> an <OK: status> for the <event>.
 }
 ```
@@ -456,10 +456,10 @@ Feature sets with business activity `File Event Handler` receive file events. Th
 (Handle File Modified: File Event Handler) {
     <Extract> the <path> from the <event: path>.
 
-    <Log> the <message> for the <console> with "Reloading configuration..." when <path> is "./config.json".
+    <Log> "Reloading configuration..." to the <console> when <path> is "./config.json".
     <Read> the <new-config: JSON> from the <file: "./config.json"> when <path> is "./config.json".
     <Publish> as <app-config> <new-config> when <path> is "./config.json".
-    <Log> the <message> for the <console> with "Configuration reloaded" when <path> is "./config.json".
+    <Log> "Configuration reloaded" to the <console> when <path> is "./config.json".
 
     <Return> an <OK: status> for the <reload>.
 }
@@ -492,7 +492,7 @@ Feature sets with business activity `File Event Handler` receive file events. Th
     <Transform> the <processed> from the <content> when <path> starts with "./uploads/".
     <Write> the <processed> to the <file: "./processed/${filename}"> when <path> starts with "./uploads/".
     <Delete> the <file: path> when <path> starts with "./uploads/".
-    <Log> the <message> for the <console> with "Processed: ${path}" when <path> starts with "./uploads/".
+    <Log> "Processed: ${path}" to the <console> when <path> starts with "./uploads/".
 
     <Return> an <OK: status> for the <processing>.
 }

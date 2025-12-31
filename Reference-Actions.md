@@ -33,7 +33,7 @@ Complete reference for all built-in actions in ARO.
 | **Merge** | OWN | Combine data | `<Merge> the <existing-user> with <update-data>.` |
 | **Return** | RESPONSE | Return result | `<Return> an <OK: status> with <data>.` |
 | **Throw** | RESPONSE | Throw error | `<Throw> a <NotFound: error> for the <user>.` |
-| **Log** | EXPORT | Write to logs | `<Log> the <msg> for the <console> with "Done".` |
+| **Log** | EXPORT | Write to logs | `<Log> "Done" to the <console>.` |
 | **Store** | EXPORT | Save to repository | `<Store> the <user> into the <users>.` |
 | **Write** | EXPORT | Write to file | `<Write> the <data> to the <file: "./out.txt">.` |
 | **Append** | EXPORT | Append to file | `<Append> the <line> to the <file: "./log.txt">.` |
@@ -303,7 +303,7 @@ The Exec action returns a structured result with the following fields:
 
 (* With error handling *)
 <Exec> the <result> for the <disk-check> with "df -h".
-<Log> the <error> for the <console> with <result.message> when <result.error> = true.
+<Log> <result.message> to the <console> when <result.error> = true.
 <Return> an <Error: status> for the <result> when <result.error> = true.
 <Return> an <OK: status> for the <result>.
 
@@ -715,17 +715,17 @@ Writes to logs.
 
 **Syntax:**
 ```aro
-<Log> the <message-type> for the <destination> with <content>.
+<Log> <value> to the <destination>.
 ```
 
 **Examples:**
 ```aro
-<Log> the <message> for the <console> with "User logged in".
-<Log> the <error: message> for the <console> with <error>.
-<Log> the <audit: entry> for the <audit-log> with <details>.
+<Log> "User logged in" to the <console>.
+<Log> <error> to the <console>.
+<Log> <details> to the <audit-log>.
 ```
 
-**Valid Prepositions:** `for`, `with`
+**Valid Prepositions:** `to`
 
 ---
 
@@ -1225,7 +1225,7 @@ The `Keepalive` action blocks execution until a shutdown signal is received (SIG
 | Throw | RESPONSE | for |
 | Store | EXPORT | into |
 | Publish | EXPORT | as |
-| Log | EXPORT | for, with |
+| Log | EXPORT | to |
 | Send | EXPORT | to, with |
 | Emit | EXPORT | with |
 | Write | EXPORT | to |

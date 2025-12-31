@@ -244,7 +244,7 @@ The `aro_plugin_init` function returns JSON:
         name: "ARO Developer"
     }.
 
-    <Log> the <message> for the <console> with <greeting>.
+    <Log> <greeting> to the <console>.
 
     <Return> an <OK: status> for the <startup>.
 }

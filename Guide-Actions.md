@@ -300,9 +300,9 @@ Published variables can be accessed from any feature set.
 Write to logs:
 
 ```aro
-<Log> the <message> for the <console> with "User logged in".
-<Log> the <error: message> for the <console> with <error>.
-<Log> the <audit: entry> for the <audit-log> with <details>.
+<Log> "User logged in" to the <console>.
+<Log> <error> to the <console>.
+<Log> <details> to the <audit-log>.
 ```
 
 ### Send

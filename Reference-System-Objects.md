@@ -12,15 +12,11 @@ ARO uses a consistent pattern for interacting with system objects:
 | **Sink** | Write TO object | `<Log> "Hello" to the <console>.` |
 | **Bidirectional** | Both | `<Read>/<Write> the <data> from/to the <file: "./data.json">.` |
 
-## Sink Syntax (New in ARO-0043)
+## Sink Syntax
 
-Sink actions now support a cleaner syntax where the value comes directly after the verb:
+Sink actions use a clean syntax where the value comes directly after the verb:
 
 ```aro
-(* Traditional syntax *)
-<Log> the <message> for the <console> with "Hello, World!".
-
-(* New sink syntax - cleaner and more intuitive *)
 <Log> "Hello, World!" to the <console>.
 
 (* Variables work too *)

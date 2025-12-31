@@ -87,7 +87,7 @@ The HTTP server starts automatically. Use `<Keepalive>` to keep the application 
 
 ```aro
 (Application-Start: User API) {
-    <Log> the <startup: message> for the <console> with "User API starting...".
+    <Log> "User API starting..." to the <console>.
     <Keepalive> the <application> for the <events>.
     <Return> an <OK: status> for the <startup>.
 }
