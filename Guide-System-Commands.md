@@ -121,7 +121,7 @@ For advanced control, use object syntax:
 
 ## Context-Aware Output
 
-Following ARO's context-aware response formatting (ARO-0031), `<Exec>` results display differently based on execution context.
+ARO's context-aware response formatting means `<Exec>` results display differently based on execution context.
 
 ### Console Output (Human Context)
 

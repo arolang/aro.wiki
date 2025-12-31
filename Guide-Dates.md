@@ -1,6 +1,6 @@
 # Working with Dates and Times
 
-ARO provides comprehensive date and time handling through the ARO-0041 specification. This guide covers all date/time operations available in ARO.
+ARO provides comprehensive date and time handling capabilities. This guide covers all date/time operations available in ARO.
 
 ## The Magic `<now>` Variable
 
@@ -298,6 +298,6 @@ when <order-date> after <start> and <order-date> before <end> {
 
 ## See Also
 
-- [ARO-0041 Date and Time Handling Proposal](https://github.com/KrisSimon/aro/blob/main/Proposals/ARO-0041-date-time-handling.md)
+- [Advanced Features Specification](https://github.com/KrisSimon/aro/blob/main/Proposals/ARO-0010-advanced-features.md) - Date/time handling specification
 - [Guide: Computations](Guide-Computations)
 - [Guide: Control Flow](Guide-Control-Flow)

@@ -28,7 +28,7 @@ Type annotations are **optional** since ARO infers result types. When needed, us
 <Filter> the <active-users: List<User>> from the <users> where <active> is true.
 ```
 
-See [ARO-0038: Optional Type Annotations](../Proposals/ARO-0038-as-type-annotation.md) for details.
+See the [Type System Specification](https://github.com/KrisSimon/aro/blob/main/Proposals/ARO-0003-type-system.md) for details.
 
 ---
 

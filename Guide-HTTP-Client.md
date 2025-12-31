@@ -97,5 +97,5 @@ The `<Request>` action automatically parses JSON responses. After a request, the
 
 ## See Also
 
-- [ARO-0022: HTTP Client](https://github.com/KrisSimon/aro/blob/main/Proposals/ARO-0022-http-client.md) - Full specification
+- [I/O Services Specification](https://github.com/KrisSimon/aro/blob/main/Proposals/ARO-0008-io-services.md) - HTTP client specification
 - [Examples/HTTPClient](https://github.com/KrisSimon/aro/tree/main/Examples/HTTPClient) - Working example

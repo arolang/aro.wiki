@@ -36,7 +36,7 @@ Pull data from a structured source:
 - `<event: ...>` - Event data
 - Any variable with properties
 
-#### List Element Access (ARO-0038)
+#### List Element Access
 
 Extract specific elements from lists using result specifiers:
 

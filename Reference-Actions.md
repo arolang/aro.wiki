@@ -92,7 +92,7 @@ Pulls data from a structured source.
 <Extract> the <order> from the <event: order>.
 ```
 
-**List Element Access (ARO-0038):**
+**List Element Access:**
 
 Extract specific elements from arrays using result specifiers:
 

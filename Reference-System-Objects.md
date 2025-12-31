@@ -1,4 +1,4 @@
-# System Objects Reference (ARO-0043)
+# System Objects Reference
 
 System objects are special objects in ARO that represent external sources and sinks of data. They provide a unified interface for interacting with I/O streams, HTTP requests, files, and plugin-provided resources.
 

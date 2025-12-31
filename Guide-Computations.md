@@ -376,4 +376,4 @@ Plugins are automatically discovered from the `plugins/` directory relative to y
 
 - [Actions](Actions.md) - Overview of all actions
 - [Variables](Variables.md) - Variable binding and scoping
-- [Proposal ARO-0035](https://github.com/KrisSimon/aro/blob/main/Proposals/ARO-0035-qualifier-as-name.md) - Qualifier-as-name syntax specification
+- [Language Fundamentals Specification](https://github.com/KrisSimon/aro/blob/main/Proposals/ARO-0001-language-fundamentals.md) - Core syntax including qualifier-as-name
