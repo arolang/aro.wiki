@@ -84,6 +84,7 @@ aro run ./HelloWorld
 - [Evolution Proposals](https://github.com/KrisSimon/aro/tree/main/Proposals) - Language design proposals
 - [Examples](https://github.com/KrisSimon/aro/tree/main/Examples) - Example applications
 - [GitHub Repository](https://github.com/KrisSimon/aro) - Source code
+- [Mastodon](https://social.uitsmijter.io/@aro) - Daily language tips and updates
 
 ## Version
 
