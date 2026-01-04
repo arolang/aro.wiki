@@ -13,7 +13,6 @@ Complete reference for all built-in actions in ARO.
 | **List** | REQUEST | List directory contents | `<List> the <files> from the <directory: src-path>.` |
 | **Stat** | REQUEST | Get file metadata | `<Stat> the <info> for the <file: "./doc.pdf">.` |
 | **Exists** | REQUEST | Check file existence | `<Exists> the <found> for the <file: "./config.json">.` |
-| **Receive** | REQUEST | Receive event data | `<Receive> the <message> from the <event>.` |
 | **Exec** | REQUEST | Execute shell command | `<Exec> the <result> for the <command> with "ls -la".` |
 | **Create** | OWN | Create new data | `<Create> the <user> with { name: "Alice" }.` |
 | **Compute** | OWN | Perform calculations | `<Compute> the <total> for the <items>.` |
@@ -1204,7 +1203,6 @@ The `Keepalive` action blocks execution until a shutdown signal is received (SIG
 | Retrieve | REQUEST | from |
 | Request | REQUEST | from, to, via |
 | Read | REQUEST | from |
-| Receive | REQUEST | from |
 | Exec | REQUEST | for, on, with |
 | Create | OWN | with |
 | Compute | OWN | for, from |
