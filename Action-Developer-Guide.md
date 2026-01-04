@@ -79,7 +79,7 @@ Actions are categorized by semantic role:
 
 | Role | Description | Example Verbs |
 |------|-------------|---------------|
-| `request` | Request data from external sources | Extract, Retrieve, Fetch, Query |
+| `request` | Request data from external sources | Extract, Retrieve, Request, Query |
 | `own` | Create or modify owned data | Create, Compute, Transform, Validate |
 | `response` | Send results or responses | Return, Respond, Reply |
 | `export` | Export or publish data | Store, Publish, Log, Send |

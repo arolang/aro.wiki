@@ -83,16 +83,6 @@ Fetch data from a repository or data store:
     where email = <email> and active = true.
 ```
 
-### Fetch
-
-Make HTTP requests to external APIs:
-
-```aro
-<Fetch> the <data> from "https://api.example.com/resource".
-<Fetch> the <users> from <UserAPI: GET /users>.
-<Fetch> the <weather> from <WeatherAPI: GET /forecast?city=${city}>.
-```
-
 ### Request
 
 Make HTTP requests with full control over method, headers, body, and timeout:

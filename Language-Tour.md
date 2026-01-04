@@ -79,7 +79,7 @@ Bring data from external sources into your feature set:
 ```aro
 <Extract> the <data> from the <request: body>.
 <Retrieve> the <user> from the <user-repository>.
-<Fetch> the <weather> from the <weather-api>.
+<Request> the <weather> from the <weather-api>.
 <Parse> the <config> from the <json-string>.
 ```
 
@@ -418,7 +418,7 @@ Make outgoing HTTP requests:
 ```aro
 (Fetch Weather: External API) {
     <Extract> the <city> from the <queryParameters: city>.
-    <Fetch> the <weather-data> from "https://api.weather.com/v1/weather?city=${city}".
+    <Request> the <weather-data> from "https://api.weather.com/v1/weather?city=${city}".
     <Return> an <OK: status> with <weather-data>.
 }
 ```
