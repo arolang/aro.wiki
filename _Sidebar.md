@@ -3,6 +3,7 @@
 ---
 
 ### Getting Started
+- [Installation](Installation)
 - [Getting Started](Getting-Started)
 - [Language Tour](Language-Tour)
 - [Start With ARO](Start-With-ARO)
@@ -20,6 +21,7 @@
 - [Control Flow](Guide-Control-Flow)
 - [Error Handling](Guide-Error-Handling)
 - [Computations](Guide-Computations)
+- [Dates](Guide-Dates)
 - [Concurrency](Guide-Concurrency)
 
 **Runtime & Events**
@@ -45,6 +47,7 @@
 - [Grammar](Reference-Grammar)
 - [Statements](Reference-Statements)
 - [Actions Reference](Reference-Actions)
+- [System Objects](Reference-System-Objects)
 
 ---
 
