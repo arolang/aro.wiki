@@ -649,7 +649,7 @@ Throws an error.
 
 ### Store
 
-Saves to a repository.
+Saves data to a repository. Triggers repository observers for new entries and updates.
 
 **Syntax:**
 ```aro
@@ -660,28 +660,37 @@ Saves to a repository.
 ```aro
 <Store> the <user> into the <user-repository>.
 <Store> the <order> into the <order-repository>.
-<Store> the <log-entry> into the <file: "./app.log">.
 ```
 
-**List Storage with Per-Item Events:**
+**Observer Event Behavior:**
 
-When storing a List to a repository, Store automatically emits one observer event per list item:
+| Scenario | Observer Event | `new-entry` Value |
+|----------|----------------|-------------------|
+| New entry | `created` fires | `1` |
+| Update (same ID, different value) | `updated` fires | `0` |
+| Duplicate (same value) | No event | `0` |
+
+- **Deduplication**: Storing the same value twice is a no-op — no event fires
+- **Variable binding**: Binds `new-entry` to `1` (new) or `0` (duplicate/update)
+
+**List Storage:**
+
+When storing a List, Store triggers one observer event per item:
 
 ```aro
 (* Store a list of users - triggers observer for EACH user *)
 <Store> the <users: List> into the <user-repository>.
 ```
 
-This enables observers to process each item individually and concurrently:
-
 ```aro
 (Process User: user-repository Observer) {
     (* Receives ONE user, not the entire list *)
     <Extract> the <user> from the <event: newValue>.
-    (* Process individual user here *)
     <Return> an <OK: status> for the <processing>.
 }
 ```
+
+**Best Practice:** Use repository observers to react to stored data rather than combining `<Store>` with `<Emit>`. See [Guide-Repositories](Guide-Repositories) for patterns.
 
 **Valid Prepositions:** `into`
 

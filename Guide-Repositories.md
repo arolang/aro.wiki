@@ -331,6 +331,59 @@ Observers are triggered for three types of changes:
 - **updated**: Existing item modified (matched by ID)
 - **deleted**: Item removed using `<Delete>` action
 
+### When Observers Fire
+
+Observers fire only for **actual changes** to the repository:
+
+| Change Type | Trigger Condition | Observer Fires? |
+|-------------|-------------------|-----------------|
+| `created` | New entry stored (value didn't exist) | Yes |
+| `updated` | Existing entry modified (matched by ID) | Yes |
+| `deleted` | Entry removed via `<Delete>` action | Yes |
+| duplicate | Same value stored again | **No** |
+
+**Important:** Storing a duplicate value is a no-op — the repository ignores it and no observer event fires. This provides automatic deduplication without manual checks.
+
+```aro
+(* First store: observer fires with changeType = "created" *)
+<Store> the <url> into the <crawled-repository>.
+
+(* Second store of same URL: no observer fires *)
+<Store> the <url> into the <crawled-repository>.
+```
+
+### Store OR Emit, Not Both
+
+A common anti-pattern is combining `<Store>` with `<Emit>` in the same handler:
+
+```aro
+(* Anti-pattern: Store + Emit *)
+<Store> the <url> into the <crawled-repository>.
+<Emit> a <ProcessUrl: event> with { url: <url> }.  (* Redundant! *)
+```
+
+**Prefer observers instead.** Handlers that store data shouldn't also emit events for the same logical action — that's what repository observers are for:
+
+```aro
+(Queue URL: QueueUrl Handler) {
+    (* Just store — observer handles the rest *)
+    <Store> the <url> into the <crawled-repository>.
+    <Return> an <OK: status>.
+}
+
+(Process New URLs: crawled-repository Observer) {
+    (* Only fires for genuinely new URLs *)
+    <Extract> the <url> from the <event: newValue>.
+    <Emit> a <ProcessUrl: event> with { url: <url> }.
+    <Return> an <OK: status>.
+}
+```
+
+This pattern provides:
+- **Separation of concerns**: Handlers store, observers react
+- **Automatic deduplication**: Observers only fire for new entries
+- **Extensibility**: Add more observers without changing the handler
+
 ### Example: Tracking User Changes
 
 ```aro
