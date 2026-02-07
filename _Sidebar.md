@@ -32,6 +32,7 @@
 **I/O & Communication**
 - [HTTP Services](Guide-HTTP-Services)
 - [HTTP Client](Guide-HTTP-Client)
+- [WebSockets](Guide-WebSockets)
 - [File System](Guide-File-System)
 - [Sockets](Guide-Sockets)
 - [Repositories](Guide-Repositories)
