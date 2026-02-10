@@ -13,7 +13,7 @@ Complete reference for all built-in actions in ARO.
 | **List** | REQUEST | List directory contents | `<List> the <files> from the <directory: src-path>.` |
 | **Stat** | REQUEST | Get file metadata | `<Stat> the <info> for the <file: "./doc.pdf">.` |
 | **Exists** | REQUEST | Check file existence | `<Exists> the <found> for the <file: "./config.json">.` |
-| **Exec** | REQUEST | Execute shell command | `<Exec> the <result> for the <command> with "ls -la".` |
+| **Exec** | REQUEST | Execute shell command | `<Exec> the <result> for the <command: "ls"> with "-la".` |
 | **Create** | OWN | Create new data | `<Create> the <user> with { name: "Alice" }.` |
 | **Compute** | OWN | Perform calculations | `<Compute> the <total> for the <items>.` |
 | **Transform** | OWN | Convert/map data | `<Transform> the <dto> from the <entity>.` |
@@ -255,8 +255,16 @@ Executes shell commands on the host system and returns structured results.
 
 **Syntax:**
 ```aro
+(* Preferred: command in object specifier *)
+<Exec> the <result> for the <command: "uptime">.
+<Exec> the <result> for the <command: "ls"> with "-la".
+<Exec> the <result> for the <command: "ls"> with ["-l", "-a", "-h"].
+
+(* Legacy: full command in with clause *)
 <Exec> the <result> for the <command> with "command-string".
 <Exec> the <result> for the <command> with <variable>.
+
+(* Configuration object *)
 <Exec> the <result> on the <system> with {
     command: "command-string",
     workingDirectory: "/path",
@@ -274,19 +282,18 @@ The Exec action returns a structured result with the following fields:
 
 **Examples:**
 ```aro
-(* Basic command execution *)
-<Exec> the <listing> for the <command> with "ls -la".
+(* Preferred syntax *)
+<Exec> the <listing> for the <command: "ls"> with "-la".
 <Return> an <OK: status> for the <listing>.
 
 (* With error handling *)
-<Exec> the <result> for the <disk-check> with "df -h".
+<Exec> the <result> for the <command: "df"> with "-h".
 <Log> <result.message> to the <console> when <result.error> = true.
 <Return> an <Error: status> for the <result> when <result.error> = true.
 <Return> an <OK: status> for the <result>.
 
-(* Using a variable for the command *)
-<Create> the <cmd> with "ps aux | head -20".
-<Exec> the <processes> for the <listing> with <cmd>.
+(* Using array for multiple arguments *)
+<Exec> the <processes> for the <command: "ps"> with ["aux"].
 
 (* With configuration options *)
 <Exec> the <result> on the <system> with {
