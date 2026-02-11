@@ -1,0 +1,240 @@
+# Package Manager Guide
+
+ARO includes a Git-based package manager for installing and managing plugins.
+
+## Installation Commands
+
+### Install a Plugin
+
+```bash
+aro add <git-url>[@ref]
+```
+
+Examples:
+```bash
+# Install from Git URL
+aro add git@github.com:arolang/plugin-swift-hello.git
+
+# Install specific version
+aro add git@github.com:arolang/plugin-rust-csv.git@v1.0.0
+
+# Install from branch
+aro add git@github.com:arolang/plugin-python-markdown.git@main
+```
+
+### Remove a Plugin
+
+```bash
+aro remove <plugin-name>
+```
+
+Example:
+```bash
+aro remove plugin-swift-hello
+```
+
+## Plugin Management Commands
+
+### List Installed Plugins
+
+```bash
+aro plugins list
+```
+
+### Update All Plugins
+
+```bash
+aro plugins update
+```
+
+### Validate Plugins
+
+Check that all installed plugins are valid and dependencies are satisfied:
+
+```bash
+aro plugins validate
+```
+
+### Export Plugin Sources
+
+Export plugin source URLs to `.aro-sources` file (useful for version control):
+
+```bash
+aro plugins export
+```
+
+### Restore Plugins
+
+Restore plugins from `.aro-sources` file:
+
+```bash
+aro plugins restore
+```
+
+## Plugin Directory Structure
+
+Plugins are installed in the `Plugins/` directory:
+
+```
+MyApp/
+├── main.aro
+├── openapi.yaml
+└── Plugins/
+    ├── plugin-swift-hello/
+    │   ├── plugin.yaml
+    │   ├── Sources/
+    │   └── features/
+    └── plugin-rust-csv/
+        ├── plugin.yaml
+        ├── Cargo.toml
+        └── src/
+```
+
+## The plugin.yaml Manifest
+
+Every plugin requires a `plugin.yaml` manifest:
+
+```yaml
+name: my-plugin
+version: 1.0.0
+description: "Plugin description"
+author: "Author Name"
+license: MIT
+aro-version: ">=0.1.0"
+
+source:
+  git: "git@github.com:user/my-plugin.git"
+  ref: "main"
+
+provides:
+  - type: aro-files
+    path: features/
+  - type: swift-plugin
+    path: Sources/
+
+dependencies:
+  other-plugin:
+    git: "git@github.com:arolang/other-plugin.git"
+    ref: "v1.0.0"
+```
+
+### Required Fields
+
+| Field | Description |
+|-------|-------------|
+| `name` | Plugin name (lowercase, hyphens allowed) |
+| `version` | Semantic version (e.g., "1.0.0") |
+| `provides` | List of components this plugin provides |
+
+### Provide Types
+
+| Type | Description |
+|------|-------------|
+| `aro-files` | ARO feature set files |
+| `swift-plugin` | Swift package |
+| `rust-plugin` | Rust library (FFI) |
+| `c-plugin` | C/C++ library (FFI) |
+| `cpp-plugin` | C++ library (FFI) |
+| `python-plugin` | Python module |
+
+## Plugin Languages
+
+ARO supports plugins in multiple languages:
+
+### ARO Files
+
+Pure ARO feature sets that can be reused:
+
+```yaml
+provides:
+  - type: aro-files
+    path: features/
+```
+
+### Swift Plugins
+
+Native Swift integration with the ARO runtime:
+
+```yaml
+provides:
+  - type: swift-plugin
+    path: Sources/
+
+build:
+  swift:
+    minimum-version: "6.2"
+```
+
+### Rust Plugins
+
+High-performance plugins via FFI:
+
+```yaml
+provides:
+  - type: rust-plugin
+    path: src/
+    build:
+      cargo-target: release
+      output: target/release/libplugin.dylib
+```
+
+### C/C++ Plugins
+
+System-level plugins via FFI:
+
+```yaml
+provides:
+  - type: c-plugin
+    path: src/
+    build:
+      compiler: clang
+      flags: ["-O2", "-fPIC", "-shared"]
+      output: libplugin.dylib
+```
+
+### Python Plugins
+
+Access to Python's ecosystem:
+
+```yaml
+provides:
+  - type: python-plugin
+    path: src/
+    python:
+      min-version: "3.9"
+      requirements: requirements.txt
+```
+
+## Plugin Dependencies
+
+Plugins can depend on other plugins:
+
+```yaml
+dependencies:
+  string-helpers:
+    git: "git@github.com:arolang/plugin-string-helpers.git"
+    ref: "v1.0.0"
+```
+
+Dependencies are automatically resolved and installed in the correct order.
+
+## Example Plugins
+
+The ARO team maintains example plugins:
+
+| Plugin | Language | Purpose |
+|--------|----------|---------|
+| [plugin-swift-hello](https://github.com/arolang/plugin-swift-hello) | Swift | Greeting actions |
+| [plugin-rust-csv](https://github.com/arolang/plugin-rust-csv) | Rust | CSV parsing |
+| [plugin-c-hash](https://github.com/arolang/plugin-c-hash) | C | Hash functions |
+| [plugin-python-markdown](https://github.com/arolang/plugin-python-markdown) | Python | Markdown processing |
+
+## Creating Your Own Plugin
+
+See [Guide: Creating Plugins](Guide-Creating-Plugins) for detailed instructions on creating plugins.
+
+## Related Topics
+
+- [Guide: Actions](Guide-Actions)
+- [Guide: Services](Guide-Services)
+- [Action Developer Guide](Action-Developer-Guide)

@@ -53,4 +53,5 @@
 ---
 
 ### Extending ARO
+- [Package Manager](Guide-Package-Manager)
 - [Action Developer Guide](Action-Developer-Guide)
