@@ -39,6 +39,7 @@
 
 **Advanced**
 - [Data Pipelines](Guide-Data-Pipelines)
+- [Streaming Execution](Guide-Streaming-Execution)
 - [Context-Aware Responses](Guide-Context-Aware-Responses)
 - [System Commands](Guide-System-Commands)
 

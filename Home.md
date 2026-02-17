@@ -26,6 +26,8 @@ ARO is designed for building event-driven applications with clear, readable busi
 
 Detailed documentation of ARO language features:
 
+**Fundamentals**
+
 | Chapter | Description |
 |---------|-------------|
 | [The Basics](Guide-The-Basics) | Fundamental concepts, syntax, and structure |
@@ -35,12 +37,37 @@ Detailed documentation of ARO language features:
 | [Type System](Guide-Type-System) | Primitives, collections, and OpenAPI types |
 | [Control Flow](Guide-Control-Flow) | Conditionals, guards, and branching |
 | [Error Handling](Guide-Error-Handling) | The "Code Is The Error Message" philosophy |
+| [Computations](Guide-Computations) | Calculation and expression evaluation |
+| [Dates](Guide-Dates) | Working with date and time values |
 | [Concurrency](Guide-Concurrency) | Async feature sets, sync statements |
+
+**Runtime & Events**
+
+| Chapter | Description |
+|---------|-------------|
 | [Events](Guide-Events) | Event-driven programming and handlers |
 | [Application Lifecycle](Guide-Application-Lifecycle) | Start, run, and shutdown |
-| [HTTP Services](Guide-HTTP-Services) | HTTP server and client operations |
+| [Services](Guide-Services) | Built-in service architecture |
+
+**I/O & Communication**
+
+| Chapter | Description |
+|---------|-------------|
+| [HTTP Services](Guide-HTTP-Services) | HTTP server operations |
+| [HTTP Client](Guide-HTTP-Client) | Making HTTP requests |
+| [WebSockets](Guide-WebSockets) | Real-time bidirectional communication |
 | [File System](Guide-File-System) | File I/O and directory watching |
 | [Sockets](Guide-Sockets) | TCP communication |
+| [Repositories](Guide-Repositories) | Data storage and management |
+
+**Advanced**
+
+| Chapter | Description |
+|---------|-------------|
+| [Data Pipelines](Guide-Data-Pipelines) | Filter, Map, Reduce for collection processing |
+| [Streaming Execution](Guide-Streaming-Execution) | Process large datasets with constant memory |
+| [Context-Aware Responses](Guide-Context-Aware-Responses) | Dynamic response generation |
+| [System Commands](Guide-System-Commands) | External command execution |
 
 ### Language Reference
 
