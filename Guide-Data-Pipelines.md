@@ -240,6 +240,89 @@ Chain operations to build complex data transformations:
 
 ---
 
+## Automatic Pipeline Detection
+
+**ARO automatically detects pipelines without requiring explicit operators like `|>`.**
+
+The runtime recognizes data flow chains through immutable variable dependencies, providing all the benefits of pipeline operators without new syntax.
+
+### How It Works
+
+Because ARO variables are immutable, each statement creates a new binding that later statements reference. This creates an explicit data flow graph:
+
+```aro
+(* ARO automatically detects this as a 4-stage pipeline *)
+<Filter> the <current-year> from <transactions> where <year> = "2024".
+<Filter> the <high-value> from <current-year> where <amount> > 500.
+<Filter> the <completed> from <high-value> where <status> = "completed".
+<Filter> the <electronics> from <completed> where <category> = "electronics".
+```
+
+Runtime automatically recognizes the dependency chain:
+```
+transactions → current-year → high-value → completed → electronics
+```
+
+### Why Not Use `|>` Operator?
+
+| Aspect | Explicit `|>` Operator | ARO Automatic Detection |
+|--------|----------------------|-------------------------|
+| **Syntax** | New operator to learn | Natural language (no change) |
+| **Debugging** | Hard (no variable names) | Easy (named variables) |
+| **Error messages** | "Pipeline failed at step 3" | "Cannot filter <completed> from <high-value>" |
+| **Backward compat** | Breaking change | Transparent |
+| **Inspection** | Requires special syntax | `<Log> <current-year> to <console>.` |
+
+### Benefits of Named Pipelines
+
+With named intermediate values, you can:
+
+**1. Inspect each stage during debugging:**
+```aro
+<Filter> the <current-year> from <transactions> where <year> = "2024".
+<Log> <current-year> to the <console>.  (* Debug: see year-filtered data *)
+
+<Filter> the <high-value> from <current-year> where <amount> > 500.
+<Log> <high-value> to the <console>.  (* Debug: see high-value data *)
+```
+
+**2. Get clear error messages that reference specific variables:**
+```
+Error: Cannot filter the completed from the high-value where status = "completed"
+  Variable: <high-value>
+  Location: analytics.aro:15
+```
+
+**3. Reuse intermediate results for multiple operations:**
+```aro
+<Filter> the <active-orders> from <orders> where <status> = "active".
+
+(* Reuse active-orders for multiple aggregations *)
+<Reduce> the <total> from <active-orders> with sum(<amount>).
+<Reduce> the <count> from <active-orders> with count().
+<Reduce> the <average> from <active-orders> with avg(<amount>).
+```
+
+### Optimization Strategies
+
+The runtime applies several optimizations based on detected patterns:
+
+| Pattern | Optimization | Memory |
+|---------|--------------|--------|
+| **Linear chain** | Streaming pipeline | O(1) |
+| **Multiple aggregations** | Aggregation fusion (single pass) | O(k accumulators) |
+| **Fan-out** | Stream tee with bounded buffer | O(buffer size) |
+
+See the [Streaming Execution Guide](Guide-Streaming-Execution) for complete details on how ARO optimizes pipelines.
+
+### Resources
+
+- **Proposal**: [ARO-0067 - Automatic Pipeline Detection](https://github.com/KrisSimon/aro/blob/main/Proposals/ARO-0067-automatic-pipeline-detection.md)
+- **Related**: [ARO-0051 - Streaming Execution](https://github.com/KrisSimon/aro/blob/main/Proposals/ARO-0051-streaming-execution.md)
+- **Examples**: `Examples/DataPipeline/`, `Examples/StreamingPipeline/`
+
+---
+
 ## Sorting
 
 Sort results by one or more fields:
@@ -376,5 +459,6 @@ ARO's data pipelines follow these principles:
 2. **No SQL Complexity**: No JOINs, subqueries, or CTEs
 3. **Pipeline Style**: Chain simple operations for complex transformations
 4. **Predictable Performance**: Simple operations with clear cost
+5. **Automatic Optimization**: Pipeline detection and streaming without syntax changes
 
 For complex data needs, use multiple feature sets and compose results in your business logic.
