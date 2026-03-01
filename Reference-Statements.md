@@ -9,14 +9,14 @@ The fundamental statement type following the Action-Result-Object pattern.
 ### Syntax
 
 ```
-<Action> [article] <result> preposition [article] <object> [modifiers].
+Action [article] <result> preposition [article] <object> [modifiers].
 ```
 
 ### Components
 
 | Component | Required | Description |
 |-----------|----------|-------------|
-| Action | Yes | Verb in angle brackets |
+| Action | Yes | Plain action verb (no angle brackets) |
 | Article | No | a, an, or the |
 | Result | Yes | Output variable |
 | Preposition | Yes | Relationship word |
@@ -65,7 +65,7 @@ Conditionally executes a statement based on a condition. If the condition is fal
 ### Syntax
 
 ```
-<Action> the <result> preposition the <object> when <condition>.
+Action the <result> preposition the <object> when <condition>.
 ```
 
 ### Conditions
@@ -339,7 +339,7 @@ Conditionally executes a statement.
 ### Syntax
 
 ```
-<Action> the <result> preposition the <object> when <condition>.
+Action the <result> preposition the <object> when <condition>.
 ```
 
 ### Examples
