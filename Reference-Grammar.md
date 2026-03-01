@@ -68,8 +68,8 @@ default_case = "default" , block | "otherwise" , block ;
 ## Actions and Objects
 
 ```ebnf
-(* Action - the verb *)
-action = "<" , action_verb , ">" ;
+(* Action - the verb, a plain identifier with no angle brackets *)
+action = action_verb ;
 action_verb = identifier ;
 
 (* Result - what is produced *)

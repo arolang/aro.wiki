@@ -103,7 +103,7 @@ A **feature set** is the primary organizational unit in ARO. It groups related s
 Every statement in ARO follows the **Action-Result-Object** pattern:
 
 ```
-<Action> [article] <result> preposition [article] <object> [modifiers].
+Action [article] <result> preposition [article] <object> [modifiers].
 ```
 
 ### Components

@@ -39,7 +39,7 @@ Every feature set has:
 ARO statements follow the **Action-Result-Object** pattern:
 
 ```
-<Action> the <result> preposition the <object>.
+Action the <result> preposition the <object>.
 ```
 
 For example:

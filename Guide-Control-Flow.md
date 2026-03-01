@@ -9,7 +9,7 @@ The `when` clause conditionally executes a single statement. If the condition is
 ### Syntax
 
 ```aro
-<Action> the <result> preposition the <object> when <condition>.
+Action the <result> preposition the <object> when <condition>.
 ```
 
 ### Basic Guards
