@@ -50,22 +50,22 @@ paths:
 ```aro
 (* Triggered by GET /users - matches operationId *)
 (listUsers: User API) {
-    <Retrieve> the <users> from the <repository>.
-    <Return> an <OK: status> with <users>.
+    Retrieve the <users> from the <repository>.
+    Return an <OK: status> with <users>.
 }
 
 (* Triggered by POST /users *)
 (createUser: User API) {
-    <Extract> the <data> from the <request: body>.
-    <Create> the <user> with <data>.
-    <Return> a <Created: status> with <user>.
+    Extract the <data> from the <request: body>.
+    Create the <user> with <data>.
+    Return a <Created: status> with <user>.
 }
 
 (* Triggered by GET /users/123 *)
 (getUser: User API) {
-    <Extract> the <id> from the <pathParameters: id>.
-    <Retrieve> the <user> from the <repository> where id = <id>.
-    <Return> an <OK: status> with <user>.
+    Extract the <id> from the <pathParameters: id>.
+    Retrieve the <user> from the <repository> where id = <id>.
+    Return an <OK: status> with <user>.
 }
 ```
 
@@ -76,25 +76,25 @@ Triggered by file system changes:
 ```aro
 (* File created *)
 (Process New File: FileCreated Handler) {
-    <Extract> the <path> from the <event: path>.
-    <Read> the <content> from the <file: path>.
-    <Process> the <result> from the <content>.
-    <Return> an <OK: status> for the <processing>.
+    Extract the <path> from the <event: path>.
+    Read the <content> from the <file: path>.
+    Process the <result> from the <content>.
+    Return an <OK: status> for the <processing>.
 }
 
 (* File modified *)
 (Reload Config: FileModified Handler) {
-    <Extract> the <path> from the <event: path>.
-    <Read> the <config> from the <file: path> when <path> is "./config.json".
-    <Publish> as <app-config> <config> when <path> is "./config.json".
-    <Return> an <OK: status> for the <reload>.
+    Extract the <path> from the <event: path>.
+    Read the <config> from the <file: path> when <path> is "./config.json".
+    Publish as <app-config> <config> when <path> is "./config.json".
+    Return an <OK: status> for the <reload>.
 }
 
 (* File deleted *)
 (Log Deletion: FileDeleted Handler) {
-    <Extract> the <path> from the <event: path>.
-    <Log> "File deleted: ${path}" to the <console>.
-    <Return> an <OK: status> for the <logging>.
+    Extract the <path> from the <event: path>.
+    Log "File deleted: ${path}" to the <console>.
+    Return an <OK: status> for the <logging>.
 }
 ```
 
@@ -105,26 +105,26 @@ Triggered by TCP connections:
 ```aro
 (* Client connected *)
 (Handle Connection: ClientConnected Handler) {
-    <Extract> the <client-id> from the <event: connectionId>.
-    <Extract> the <address> from the <event: remoteAddress>.
-    <Log> "Client connected: ${address}" to the <console>.
-    <Return> an <OK: status> for the <connection>.
+    Extract the <client-id> from the <event: connectionId>.
+    Extract the <address> from the <event: remoteAddress>.
+    Log "Client connected: ${address}" to the <console>.
+    Return an <OK: status> for the <connection>.
 }
 
 (* Data received *)
 (Process Data: DataReceived Handler) {
-    <Extract> the <data> from the <event: data>.
-    <Extract> the <connection> from the <event: connection>.
-    <Process> the <response> from the <data>.
-    <Send> the <response> to the <connection>.
-    <Return> an <OK: status> for the <processing>.
+    Extract the <data> from the <event: data>.
+    Extract the <connection> from the <event: connection>.
+    Process the <response> from the <data>.
+    Send the <response> to the <connection>.
+    Return an <OK: status> for the <processing>.
 }
 
 (* Client disconnected *)
 (Handle Disconnect: ClientDisconnected Handler) {
-    <Extract> the <client-id> from the <event: connectionId>.
-    <Log> "Client disconnected: ${client-id}" to the <console>.
-    <Return> an <OK: status> for the <cleanup>.
+    Extract the <client-id> from the <event: connectionId>.
+    Log "Client disconnected: ${client-id}" to the <console>.
+    Return an <OK: status> for the <cleanup>.
 }
 ```
 
@@ -143,9 +143,9 @@ The `{repository-name}` must match a repository name (ending in `-repository`).
 
 | Change Type | When Triggered |
 |-------------|----------------|
-| `created` | New item stored via `<Store>` action |
-| `updated` | Existing item replaced via `<Store>` action (matching ID) |
-| `deleted` | Item removed via `<Delete>` action |
+| `created` | New item stored via `Store` action |
+| `updated` | Existing item replaced via `Store` action (matching ID) |
+| `deleted` | Item removed via `Delete` action |
 
 **Event Payload Fields:**
 
@@ -162,14 +162,14 @@ The `{repository-name}` must match a repository name (ending in `-repository`).
 
 ```aro
 (Audit Changes: user-repository Observer) {
-    <Extract> the <changeType> from the <event: changeType>.
-    <Extract> the <entityId> from the <event: entityId>.
-    <Extract> the <repositoryName> from the <event: repositoryName>.
+    Extract the <changeType> from the <event: changeType>.
+    Extract the <entityId> from the <event: entityId>.
+    Extract the <repositoryName> from the <event: repositoryName>.
 
-    <Compute> the <message> from "[AUDIT] " + <repositoryName> + ": " + <changeType> + " (id: " + <entityId> + ")".
-    <Log> <message> to the <console>.
+    Compute the <message> from "[AUDIT] " + <repositoryName> + ": " + <changeType> + " (id: " + <entityId> + ")".
+    Log <message> to the <console>.
 
-    <Return> an <OK: status> for the <audit>.
+    Return an <OK: status> for the <audit>.
 }
 ```
 
@@ -177,15 +177,15 @@ The `{repository-name}` must match a repository name (ending in `-repository`).
 
 ```aro
 (Track Updates: user-repository Observer) {
-    <Extract> the <changeType> from the <event: changeType>.
-    <Extract> the <oldValue> from the <event: oldValue>.
-    <Extract> the <newValue> from the <event: newValue>.
+    Extract the <changeType> from the <event: changeType>.
+    Extract the <oldValue> from the <event: oldValue>.
+    Extract the <newValue> from the <event: newValue>.
 
-    <Compute> the <message> from "User changed: " + <changeType>.
-    <Log> <message> to the <console>.
+    Compute the <message> from "User changed: " + <changeType>.
+    Log <message> to the <console>.
 
     (* Compare old and new values for updates *)
-    <Return> an <OK: status> for the <tracking>.
+    Return an <OK: status> for the <tracking>.
 }
 ```
 
@@ -211,18 +211,18 @@ Examples:
 
 ### Accessing Event Data
 
-Use `<Extract>` to get event data:
+Use `Extract` to get event data:
 
 ```aro
 (Process Upload: FileCreated Handler) {
-    <Extract> the <path> from the <event: path>.
-    <Extract> the <filename> from the <event: filename>.
+    Extract the <path> from the <event: path>.
+    Extract the <filename> from the <event: filename>.
 
-    <Read> the <content> from the <file: path>.
-    <Transform> the <processed> from the <content>.
-    <Store> the <processed> into the <processed-repository>.
+    Read the <content> from the <file: path>.
+    Transform the <processed> from the <content>.
+    Store the <processed> into the <processed-repository>.
 
-    <Return> an <OK: status> for the <processing>.
+    Return an <OK: status> for the <processing>.
 }
 ```
 
@@ -233,24 +233,24 @@ Multiple handlers can respond to the same event:
 ```aro
 (* Handler 1: Log the file *)
 (Log Upload: FileCreated Handler) {
-    <Extract> the <path> from the <event: path>.
-    <Log> "File uploaded: ${path}" to the <console>.
-    <Return> an <OK: status> for the <logging>.
+    Extract the <path> from the <event: path>.
+    Log "File uploaded: ${path}" to the <console>.
+    Return an <OK: status> for the <logging>.
 }
 
 (* Handler 2: Index the file *)
 (Index Upload: FileCreated Handler) {
-    <Extract> the <path> from the <event: path>.
-    <Read> the <content> from the <file: path>.
-    <Store> the <index-entry> into the <search-index>.
-    <Return> an <OK: status> for the <indexing>.
+    Extract the <path> from the <event: path>.
+    Read the <content> from the <file: path>.
+    Store the <index-entry> into the <search-index>.
+    Return an <OK: status> for the <indexing>.
 }
 
 (* Handler 3: Notify admin *)
 (Notify Upload: FileCreated Handler) {
-    <Extract> the <path> from the <event: path>.
-    <Send> the <notification> to the <admin-channel>.
-    <Return> an <OK: status> for the <notification>.
+    Extract the <path> from the <event: path>.
+    Send the <notification> to the <admin-channel>.
+    Return an <OK: status> for the <notification>.
 }
 ```
 
@@ -290,7 +290,7 @@ All handlers execute independently when the event is emitted.
 
 ## State Transition Events
 
-State transition events are emitted automatically when the `<Accept>` action successfully transitions a state field. These events enable reactive programming around state changes.
+State transition events are emitted automatically when the `Accept` action successfully transitions a state field. These events enable reactive programming around state changes.
 
 ### StateObserver Pattern
 
@@ -308,14 +308,14 @@ The `fieldName` filters which field's transitions to observe. The optional `<fro
 ```aro
 (* Observe all status changes *)
 (Audit Order Status: status StateObserver) {
-    <Extract> the <orderId> from the <transition: entityId>.
-    <Extract> the <fromState> from the <transition: fromState>.
-    <Extract> the <toState> from the <transition: toState>.
+    Extract the <orderId> from the <transition: entityId>.
+    Extract the <fromState> from the <transition: fromState>.
+    Extract the <toState> from the <transition: toState>.
 
-    <Compute> the <message> from "[AUDIT] Order ${orderId}: ${fromState} -> ${toState}".
-    <Log> <message> to the <console>.
+    Compute the <message> from "[AUDIT] Order ${orderId}: ${fromState} -> ${toState}".
+    Log <message> to the <console>.
 
-    <Return> an <OK: status> for the <audit>.
+    Return an <OK: status> for the <audit>.
 }
 ```
 
@@ -324,16 +324,16 @@ The `fieldName` filters which field's transitions to observe. The optional `<fro
 ```aro
 (* Notify ONLY when order ships (paid -> shipped) *)
 (Send Shipping Notice: status StateObserver<paid_to_shipped>) {
-    <Extract> the <order> from the <transition: entity>.
-    <Extract> the <email> from the <order: customerEmail>.
-    <Extract> the <tracking> from the <order: trackingNumber>.
+    Extract the <order> from the <transition: entity>.
+    Extract the <email> from the <order: customerEmail>.
+    Extract the <tracking> from the <order: trackingNumber>.
 
-    <Send> the <notification> to the <email> with {
+    Send the <notification> to the <email> with {
         subject: "Your order has shipped!",
         body: "Track your package: ${tracking}"
     }.
 
-    <Return> an <OK: status> for the <notification>.
+    Return an <OK: status> for the <notification>.
 }
 ```
 
@@ -355,20 +355,20 @@ Multiple observers can react to the same transition:
 ```aro
 (* Observer 1: Audit all transitions *)
 (Log Transitions: status StateObserver) {
-    <Log> "State changed" to the <console>.
-    <Return> an <OK: status> for the <logging>.
+    Log "State changed" to the <console>.
+    Return an <OK: status> for the <logging>.
 }
 
 (* Observer 2: Only on draft -> placed *)
 (Notify Placed: status StateObserver<draft_to_placed>) {
-    <Send> the <webhook> to the <order-service>.
-    <Return> an <OK: status> for the <notification>.
+    Send the <webhook> to the <order-service>.
+    Return an <OK: status> for the <notification>.
 }
 
 (* Observer 3: Only on shipped -> delivered *)
 (Track Delivery: status StateObserver<shipped_to_delivered>) {
-    <Increment> the <delivery-counter> by 1.
-    <Return> an <OK: status> for the <analytics>.
+    Increment the <delivery-counter> by 1.
+    Return an <OK: status> for the <analytics>.
 }
 ```
 
@@ -380,18 +380,18 @@ Beyond built-in events, you can define and emit your own domain events:
 
 ### Emitting Events
 
-Use the `<Emit>` action to publish custom events:
+Use the `Emit` action to publish custom events:
 
 ```aro
 (createUser: User API) {
-    <Extract> the <data> from the <request: body>.
-    <Create> the <user> with <data>.
-    <Store> the <user> in the <user-repository>.
+    Extract the <data> from the <request: body>.
+    Create the <user> with <data>.
+    Store the <user> in the <user-repository>.
 
     (* Emit a domain event *)
-    <Emit> a <UserCreated: event> with <user>.
+    Emit a <UserCreated: event> with <user>.
 
-    <Return> a <Created: status> with <user>.
+    Return a <Created: status> with <user>.
 }
 ```
 
@@ -402,17 +402,17 @@ Handle custom events using the `Handler` pattern:
 ```aro
 (* Send welcome email when user is created *)
 (Send Welcome: UserCreated Handler) {
-    <Extract> the <user> from the <event: user>.
-    <Extract> the <email> from the <user: email>.
-    <Send> the <welcome-email> to the <email-service> with <user>.
-    <Return> an <OK: status> for the <notification>.
+    Extract the <user> from the <event: user>.
+    Extract the <email> from the <user: email>.
+    Send the <welcome-email> to the <email-service> with <user>.
+    Return an <OK: status> for the <notification>.
 }
 
 (* Update analytics when user is created *)
 (Track Signup: UserCreated Handler) {
-    <Extract> the <user> from the <event: user>.
-    <Send> the <signup-event> to the <analytics-service> with <user>.
-    <Return> an <OK: status> for the <analytics>.
+    Extract the <user> from the <event: user>.
+    Send the <signup-event> to the <analytics-service> with <user>.
+    Return an <OK: status> for the <analytics>.
 }
 ```
 
@@ -423,18 +423,18 @@ Handlers can emit additional events, creating processing chains:
 ```aro
 (* OrderPlaced triggers inventory reservation *)
 (Reserve Stock: OrderPlaced Handler) {
-    <Extract> the <order> from the <event: order>.
-    <Update> the <inventory> for the <order: items>.
-    <Emit> an <InventoryReserved: event> with <order>.
-    <Return> an <OK: status> for the <reservation>.
+    Extract the <order> from the <event: order>.
+    Update the <inventory> for the <order: items>.
+    Emit an <InventoryReserved: event> with <order>.
+    Return an <OK: status> for the <reservation>.
 }
 
 (* InventoryReserved triggers payment processing *)
 (Process Payment: InventoryReserved Handler) {
-    <Extract> the <order> from the <event: order>.
-    <Send> the <charge> to the <payment-gateway> with <order>.
-    <Emit> a <PaymentProcessed: event> with <order>.
-    <Return> an <OK: status> for the <payment>.
+    Extract the <order> from the <event: order>.
+    Send the <charge> to the <payment-gateway> with <order>.
+    Emit a <PaymentProcessed: event> with <order>.
+    Return an <OK: status> for the <payment>.
 }
 ```
 
@@ -453,13 +453,13 @@ error: Circular event chain detected: OrderPlaced → InventoryReserved → Orde
 ```aro
 (* BAD: Creates infinite loop *)
 (Handle Alpha: EventAlpha Handler) {
-    <Emit> the <EventBeta: event> for the <trigger>.
-    <Return> an <OK: status> for the <handler>.
+    Emit the <EventBeta: event> for the <trigger>.
+    Return an <OK: status> for the <handler>.
 }
 
 (Handle Beta: EventBeta Handler) {
-    <Emit> the <EventAlpha: event> for the <trigger>.  (* Triggers Alpha again! *)
-    <Return> an <OK: status> for the <handler>.
+    Emit the <EventAlpha: event> for the <trigger>.  (* Triggers Alpha again! *)
+    Return an <OK: status> for the <handler>.
 }
 ```
 
@@ -471,23 +471,23 @@ error: Circular event chain detected: OrderPlaced → InventoryReserved → Orde
 
 ## Long-Running Applications
 
-For applications that need to stay alive to process events (servers, file watchers, etc.), use the `<Keepalive>` action:
+For applications that need to stay alive to process events (servers, file watchers, etc.), use the `Keepalive` action:
 
 ```aro
 (Application-Start: File Watcher) {
-    <Log> "Starting file watcher..." to the <console>.
+    Log "Starting file watcher..." to the <console>.
 
     (* Start watching a directory *)
-    <Watch> the <directory: "./uploads"> as <file-monitor>.
+    Watch the <directory: "./uploads"> as <file-monitor>.
 
     (* Keep the application running to process file events *)
-    <Keepalive> the <application> for the <events>.
+    Keepalive the <application> for the <events>.
 
-    <Return> an <OK: status> for the <startup>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
-The `<Keepalive>` action:
+The `Keepalive` action:
 - Blocks execution until a shutdown signal is received (SIGINT/SIGTERM)
 - Allows the event loop to process incoming events
 - Enables graceful shutdown with Ctrl+C
@@ -499,9 +499,9 @@ The `<Keepalive>` action:
 ```aro
 (* Good - single responsibility *)
 (Log File Upload: FileCreated Handler) {
-    <Extract> the <path> from the <event: path>.
-    <Log> "Uploaded: ${path}" to the <console>.
-    <Return> an <OK: status> for the <logging>.
+    Extract the <path> from the <event: path>.
+    Log "Uploaded: ${path}" to the <console>.
+    Return an <OK: status> for the <logging>.
 }
 
 (* Avoid - too many responsibilities *)
@@ -516,19 +516,19 @@ Events may be delivered multiple times:
 
 ```aro
 (Process File: FileCreated Handler) {
-    <Extract> the <path> from the <event: path>.
+    Extract the <path> from the <event: path>.
 
     (* Check if already processed *)
-    <Retrieve> the <existing> from the <processed-files> where path = <path>.
+    Retrieve the <existing> from the <processed-files> where path = <path>.
 
     (* Already processed - skip *)
-    <Return> an <OK: status> for the <idempotent> when <existing> is not empty.
+    Return an <OK: status> for the <idempotent> when <existing> is not empty.
 
     (* Process file *)
-    <Read> the <content> from the <file: path>.
-    <Transform> the <processed> from the <content>.
-    <Store> the <processed> into the <processed-files>.
-    <Return> an <OK: status> for the <processing>.
+    Read the <content> from the <file: path>.
+    Transform the <processed> from the <content>.
+    Store the <processed> into the <processed-files>.
+    Return an <OK: status> for the <processing>.
 }
 ```
 

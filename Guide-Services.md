@@ -1,13 +1,13 @@
 # External Services
 
-ARO integrates with external libraries through **Services**. Services wrap external functionality (HTTP clients, databases, media processors, etc.) and expose them through the `<Call>` action.
+ARO integrates with external libraries through **Services**. Services wrap external functionality (HTTP clients, databases, media processors, etc.) and expose them through the `Call` action.
 
 ## The Call Action
 
 All external service invocations use the same pattern:
 
 ```aro
-<Call> the <result> from the <service: method> with { key: value, ... }.
+Call the <result> from the <service: method> with { key: value, ... }.
 ```
 
 | Component | Description |
@@ -91,12 +91,12 @@ try ServiceRegistry.shared.register(PostgresService())
 
 ```aro
 (* Database query *)
-<Call> the <users> from the <postgres: query> with {
+Call the <users> from the <postgres: query> with {
     sql: "SELECT * FROM users WHERE active = true"
 }.
 
 (* Database execute *)
-<Call> the <result> from the <postgres: execute> with {
+Call the <result> from the <postgres: execute> with {
     sql: "UPDATE users SET status = 'active' WHERE id = 123"
 }.
 ```
@@ -240,13 +240,13 @@ The `aro_plugin_init` function returns JSON:
 
 ```aro
 (Application-Start: Plugin Demo) {
-    <Call> the <greeting> from the <myservice: greet> with {
+    Call the <greeting> from the <myservice: greet> with {
         name: "ARO Developer"
     }.
 
-    <Log> <greeting> to the <console>.
+    Log <greeting> to the <console>.
 
-    <Return> an <OK: status> for the <startup>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -257,11 +257,11 @@ The `aro_plugin_init` function returns JSON:
 ```aro
 (Fetch Weather: External API) {
     (* Use the built-in Request action for HTTP calls *)
-    <Request> the <weather> from "https://api.weather.com/current" with {
+    Request the <weather> from "https://api.weather.com/current" with {
         headers: { "Authorization": "Bearer ${API_KEY}" }
     }.
 
-    <Return> an <OK: status> with <weather>.
+    Return an <OK: status> with <weather>.
 }
 ```
 
@@ -271,11 +271,11 @@ The `aro_plugin_init` function returns JSON:
 
 ```aro
 (List Users: User Management) {
-    <Call> the <users> from the <postgres: query> with {
+    Call the <users> from the <postgres: query> with {
         sql: "SELECT * FROM users WHERE active = true"
     }.
 
-    <Return> an <OK: status> with <users>.
+    Return an <OK: status> with <users>.
 }
 ```
 
@@ -283,21 +283,21 @@ The `aro_plugin_init` function returns JSON:
 
 ```aro
 (Generate Thumbnail: Media) {
-    <Extract> the <video-path> from the <request: path>.
+    Extract the <video-path> from the <request: path>.
 
-    <Call> the <thumbnail> from the <ffmpeg: extractFrame> with {
+    Call the <thumbnail> from the <ffmpeg: extractFrame> with {
         input: <video-path>,
         time: "00:00:05",
         output: "/tmp/thumb.jpg"
     }.
 
-    <Return> an <OK: status> with <thumbnail>.
+    Return an <OK: status> with <thumbnail>.
 }
 ```
 
 ## Design Philosophy
 
-1. **One Action, Many Services**: All external calls use `<Call>`
+1. **One Action, Many Services**: All external calls use `Call`
 2. **Swift-First**: Services are Swift types, leveraging the Swift ecosystem
 3. **Package-Based**: Services are Swift Packages, easy to create and share
 4. **Works Everywhere**: Same approach for interpreter and compiler modes

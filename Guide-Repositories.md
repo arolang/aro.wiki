@@ -9,9 +9,9 @@ In ARO, each HTTP request creates a fresh execution context. Variables defined i
 ```aro
 (* This won't work - count resets on each request *)
 (GET /count: Counter API) {
-    <Create> the <count> with 0.
-    <Compute> the <new-count> from <count> + 1.
-    <Return> an <OK: status> with <new-count>.
+    Create the <count> with 0.
+    Compute the <new-count> from <count> + 1.
+    Return an <OK: status> with <new-count>.
 }
 ```
 
@@ -19,16 +19,16 @@ Repositories solve this by providing shared storage:
 
 ```aro
 (POST /increment: Counter API) {
-    <Retrieve> the <counts> from the <counter-repository>.
-    <Compute> the <current> from <counts: length>.
-    <Store> the <current> into the <counter-repository>.
-    <Return> an <OK: status> with <current>.
+    Retrieve the <counts> from the <counter-repository>.
+    Compute the <current> from <counts: length>.
+    Store the <current> into the <counter-repository>.
+    Return an <OK: status> with <current>.
 }
 
 (GET /count: Counter API) {
-    <Retrieve> the <counts> from the <counter-repository>.
-    <Compute> the <total> from <counts: length>.
-    <Return> an <OK: status> with { count: <total> }.
+    Retrieve the <counts> from the <counter-repository>.
+    Compute the <total> from <counts: length>.
+    Return an <OK: status> with { count: <total> }.
 }
 ```
 
@@ -56,10 +56,10 @@ The naming convention:
 
 ## Storing Data
 
-Use the `<Store>` action to save data to a repository:
+Use the `Store` action to save data to a repository:
 
 ```aro
-<Store> the <data> into the <name-repository>.
+Store the <data> into the <name-repository>.
 ```
 
 ### Preposition Variants
@@ -67,9 +67,9 @@ Use the `<Store>` action to save data to a repository:
 All of these are equivalent:
 
 ```aro
-<Store> the <user> into the <user-repository>.
-<Store> the <user> in the <user-repository>.
-<Store> the <user> to the <user-repository>.
+Store the <user> into the <user-repository>.
+Store the <user> in the <user-repository>.
+Store the <user> to the <user-repository>.
 ```
 
 ### Storage Semantics
@@ -78,15 +78,15 @@ Repositories use **list-based storage**. Each store operation appends to the lis
 
 ```aro
 (* First request *)
-<Store> the <user1> into the <user-repository>.
+Store the <user1> into the <user-repository>.
 (* Repository: [user1] *)
 
 (* Second request *)
-<Store> the <user2> into the <user-repository>.
+Store the <user2> into the <user-repository>.
 (* Repository: [user1, user2] *)
 
 (* Third request *)
-<Store> the <user3> into the <user-repository>.
+Store the <user3> into the <user-repository>.
 (* Repository: [user1, user2, user3] *)
 ```
 
@@ -94,28 +94,28 @@ Repositories use **list-based storage**. Each store operation appends to the lis
 
 ```aro
 (postMessage: Chat API) {
-    <Extract> the <data> from the <request: body>.
-    <Extract> the <text> from the <data: message>.
-    <Extract> the <author> from the <data: author>.
+    Extract the <data> from the <request: body>.
+    Extract the <text> from the <data: message>.
+    Extract the <author> from the <data: author>.
 
-    <Create> the <message> with {
+    Create the <message> with {
         text: <text>,
         author: <author>,
         timestamp: now
     }.
 
-    <Store> the <message> into the <message-repository>.
+    Store the <message> into the <message-repository>.
 
-    <Return> a <Created: status> with <message>.
+    Return a <Created: status> with <message>.
 }
 ```
 
 ## Retrieving Data
 
-Use the `<Retrieve>` action to fetch data from a repository:
+Use the `Retrieve` action to fetch data from a repository:
 
 ```aro
-<Retrieve> the <items> from the <name-repository>.
+Retrieve the <items> from the <name-repository>.
 ```
 
 ### Return Value
@@ -128,8 +128,8 @@ Use the `<Retrieve>` action to fetch data from a repository:
 
 ```aro
 (getMessages: Chat API) {
-    <Retrieve> the <messages> from the <message-repository>.
-    <Return> an <OK: status> with { messages: <messages> }.
+    Retrieve the <messages> from the <message-repository>.
+    Return an <OK: status> with { messages: <messages> }.
 }
 ```
 
@@ -139,9 +139,9 @@ Use `where` to filter results:
 
 ```aro
 (getUserById: User API) {
-    <Extract> the <id> from the <pathParameters: id>.
-    <Retrieve> the <user> from the <user-repository> where id = <id>.
-    <Return> an <OK: status> with <user>.
+    Extract the <id> from the <pathParameters: id>.
+    Retrieve the <user> from the <user-repository> where id = <id>.
+    Return an <OK: status> with <user>.
 }
 ```
 
@@ -151,14 +151,14 @@ Use specifiers to retrieve a single item from a repository:
 
 ```aro
 (* Get the most recently stored item *)
-<Retrieve> the <message> from the <message-repository: last>.
+Retrieve the <message> from the <message-repository: last>.
 
 (* Get the first stored item *)
-<Retrieve> the <message> from the <message-repository: first>.
+Retrieve the <message> from the <message-repository: first>.
 
 (* Get by numeric index - 0 = most recent *)
-<Retrieve> the <latest> from the <message-repository: 0>.
-<Retrieve> the <second-latest> from the <message-repository: 1>.
+Retrieve the <latest> from the <message-repository: 0>.
+Retrieve the <second-latest> from the <message-repository: 1>.
 ```
 
 Numeric indices count from most recently added (0 = newest, 1 = second newest, etc.).
@@ -167,8 +167,8 @@ This is useful when you only need one item, like the latest message in a chat:
 
 ```aro
 (getLatestMessage: Chat API) {
-    <Retrieve> the <message> from the <message-repository: last>.
-    <Return> an <OK: status> with { message: <message> }.
+    Retrieve the <message> from the <message-repository: last>.
+    Return an <OK: status> with { message: <message> }.
 }
 ```
 
@@ -183,18 +183,18 @@ Repositories are scoped to their **business activity**. Feature sets with the sa
 (* These share the same <message-repository> *)
 
 (postMessage: Chat API) {
-    <Store> the <message> into the <message-repository>.
-    <Return> a <Created: status>.
+    Store the <message> into the <message-repository>.
+    Return a <Created: status>.
 }
 
 (getMessages: Chat API) {
-    <Retrieve> the <messages> from the <message-repository>.
-    <Return> an <OK: status> with <messages>.
+    Retrieve the <messages> from the <message-repository>.
+    Return an <OK: status> with <messages>.
 }
 
 (deleteMessage: Chat API) {
     (* Same repository as above *)
-    <Retrieve> the <messages> from the <message-repository>.
+    Retrieve the <messages> from the <message-repository>.
     (* ... *)
 }
 ```
@@ -204,13 +204,13 @@ Repositories are scoped to their **business activity**. Feature sets with the sa
 ```aro
 (* Business activity: "Chat API" *)
 (postMessage: Chat API) {
-    <Store> the <msg> into the <message-repository>.
+    Store the <msg> into the <message-repository>.
 }
 
 (* Business activity: "Admin API" - DIFFERENT repository! *)
 (postAuditLog: Admin API) {
     (* This <message-repository> is separate from Chat API's *)
-    <Store> the <log> into the <message-repository>.
+    Store the <log> into the <message-repository>.
 }
 ```
 
@@ -225,10 +225,10 @@ This scoping:
 
 ```aro
 (Application-Start: Simple Chat) {
-    <Log> "Starting Simple Chat..." to the <console>.
-    <Start> the <http-server> for the <contract>.
-    <Keepalive> the <application> for the <events>.
-    <Return> an <OK: status> for the <startup>.
+    Log "Starting Simple Chat..." to the <console>.
+    Start the <http-server> for the <contract>.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -237,17 +237,17 @@ This scoping:
 ```aro
 (* GET /status - Return the last message *)
 (getStatus: Simple Chat API) {
-    <Retrieve> the <message> from the <message-repository: last>.
-    <Return> an <OK: status> with { message: <message> }.
+    Retrieve the <message> from the <message-repository: last>.
+    Return an <OK: status> with { message: <message> }.
 }
 
 (* POST /status - Store a new message *)
 (postStatus: Simple Chat API) {
-    <Extract> the <message> from the <body: message>.
+    Extract the <message> from the <body: message>.
 
-    <Store> the <message> into the <message-repository>.
+    Store the <message> into the <message-repository>.
 
-    <Return> a <Created: status> with { message: <message> }.
+    Return a <Created: status> with { message: <message> }.
 }
 ```
 
@@ -273,19 +273,19 @@ curl http://localhost:8080/status
 
 ## Deleting from Repositories
 
-Use the `<Delete>` action with a `where` clause to remove items from a repository:
+Use the `Delete` action with a `where` clause to remove items from a repository:
 
 ```aro
-<Delete> the <user> from the <user-repository> where id = <userId>.
+Delete the <user> from the <user-repository> where id = <userId>.
 ```
 
 ### Example: Deleting a User
 
 ```aro
 (deleteUser: User API) {
-    <Extract> the <userId> from the <pathParameters: id>.
-    <Delete> the <user> from the <user-repository> where id = <userId>.
-    <Return> an <OK: status> with { deleted: <userId> }.
+    Extract the <userId> from the <pathParameters: id>.
+    Delete the <user> from the <user-repository> where id = <userId>.
+    Return an <OK: status> with { deleted: <userId> }.
 }
 ```
 
@@ -301,12 +301,12 @@ Create an observer by naming your feature set's business activity as `{repositor
 
 ```aro
 (Audit Changes: user-repository Observer) {
-    <Extract> the <changeType> from the <event: changeType>.
-    <Extract> the <newValue> from the <event: newValue>.
-    <Extract> the <oldValue> from the <event: oldValue>.
+    Extract the <changeType> from the <event: changeType>.
+    Extract the <newValue> from the <event: newValue>.
+    Extract the <oldValue> from the <event: oldValue>.
 
-    <Log> <changeType> to the <console>.
-    <Return> an <OK: status> for the <audit>.
+    Log <changeType> to the <console>.
+    Return an <OK: status> for the <audit>.
 }
 ```
 
@@ -329,7 +329,7 @@ Observers are triggered for three types of changes:
 
 - **created**: New item stored (no previous value existed with matching ID)
 - **updated**: Existing item modified (matched by ID)
-- **deleted**: Item removed using `<Delete>` action
+- **deleted**: Item removed using `Delete` action
 
 ### When Observers Fire
 
@@ -339,27 +339,27 @@ Observers fire only for **actual changes** to the repository:
 |-------------|-------------------|-----------------|
 | `created` | New entry stored (value didn't exist) | Yes |
 | `updated` | Existing entry modified (matched by ID) | Yes |
-| `deleted` | Entry removed via `<Delete>` action | Yes |
+| `deleted` | Entry removed via `Delete` action | Yes |
 | duplicate | Same value stored again | **No** |
 
 **Important:** Storing a duplicate value is a no-op — the repository ignores it and no observer event fires. This provides automatic deduplication without manual checks.
 
 ```aro
 (* First store: observer fires with changeType = "created" *)
-<Store> the <url> into the <crawled-repository>.
+Store the <url> into the <crawled-repository>.
 
 (* Second store of same URL: no observer fires *)
-<Store> the <url> into the <crawled-repository>.
+Store the <url> into the <crawled-repository>.
 ```
 
 ### Store OR Emit, Not Both
 
-A common anti-pattern is combining `<Store>` with `<Emit>` in the same handler:
+A common anti-pattern is combining `Store` with `Emit` in the same handler:
 
 ```aro
 (* Anti-pattern: Store + Emit *)
-<Store> the <url> into the <crawled-repository>.
-<Emit> a <ProcessUrl: event> with { url: <url> }.  (* Redundant! *)
+Store the <url> into the <crawled-repository>.
+Emit a <ProcessUrl: event> with { url: <url> }.  (* Redundant! *)
 ```
 
 **Prefer observers instead.** Handlers that store data shouldn't also emit events for the same logical action — that's what repository observers are for:
@@ -367,15 +367,15 @@ A common anti-pattern is combining `<Store>` with `<Emit>` in the same handler:
 ```aro
 (Queue URL: QueueUrl Handler) {
     (* Just store — observer handles the rest *)
-    <Store> the <url> into the <crawled-repository>.
-    <Return> an <OK: status>.
+    Store the <url> into the <crawled-repository>.
+    Return an <OK: status>.
 }
 
 (Process New URLs: crawled-repository Observer) {
     (* Only fires for genuinely new URLs *)
-    <Extract> the <url> from the <event: newValue>.
-    <Emit> a <ProcessUrl: event> with { url: <url> }.
-    <Return> an <OK: status>.
+    Extract the <url> from the <event: newValue>.
+    Emit a <ProcessUrl: event> with { url: <url> }.
+    Return an <OK: status>.
 }
 ```
 
@@ -388,18 +388,18 @@ This pattern provides:
 
 ```aro
 (Track User Changes: user-repository Observer) {
-    <Extract> the <changeType> from the <event: changeType>.
-    <Extract> the <entityId> from the <event: entityId>.
+    Extract the <changeType> from the <event: changeType>.
+    Extract the <entityId> from the <event: entityId>.
 
-    <Compare> the <changeType> equals "updated".
+    Compare the <changeType> equals "updated".
 
-    <Extract> the <oldName> from the <event: oldValue: name>.
-    <Extract> the <newName> from the <event: newValue: name>.
+    Extract the <oldName> from the <event: oldValue: name>.
+    Extract the <newName> from the <event: newValue: name>.
 
-    <Compute> the <message> from "User " + <entityId> + " renamed from " + <oldName> + " to " + <newName>.
-    <Log> <message> to the <console>.
+    Compute the <message> from "User " + <entityId> + " renamed from " + <oldName> + " to " + <newName>.
+    Log <message> to the <console>.
 
-    <Return> an <OK: status> for the <tracking>.
+    Return an <OK: status> for the <tracking>.
 }
 ```
 
@@ -410,17 +410,17 @@ You can have multiple observers for the same repository:
 ```aro
 (* Audit logging observer *)
 (Log All Changes: user-repository Observer) {
-    <Extract> the <changeType> from the <event: changeType>.
-    <Log> <changeType> to the <console>.
-    <Return> an <OK: status>.
+    Extract the <changeType> from the <event: changeType>.
+    Log <changeType> to the <console>.
+    Return an <OK: status>.
 }
 
 (* Email notification observer *)
 (Notify Admin: user-repository Observer) {
-    <Extract> the <changeType> from the <event: changeType>.
-    <Compare> the <changeType> equals "deleted".
-    <Send> the <notification> to the <admin-email>.
-    <Return> an <OK: status>.
+    Extract the <changeType> from the <event: changeType>.
+    Compare the <changeType> equals "deleted".
+    Send the <notification> to the <admin-email>.
+    Return an <OK: status>.
 }
 ```
 
@@ -477,15 +477,15 @@ Store simple, serializable data:
 
 ```aro
 (* Good - simple object *)
-<Create> the <user> with {
+Create the <user> with {
     id: <id>,
     name: <name>,
     email: <email>
 }.
-<Store> the <user> into the <user-repository>.
+Store the <user> into the <user-repository>.
 
 (* Avoid - complex nested structures *)
-<Store> the <entire-request-context> into the <debug-repository>.
+Store the <entire-request-context> into the <debug-repository>.
 ```
 
 ## Next Steps

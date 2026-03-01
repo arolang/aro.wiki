@@ -46,8 +46,8 @@ The entry point for every ARO application.
 
 ```aro
 (Application-Start: My Application) {
-    <Log> "Starting application..." to the <console>.
-    <Return> an <OK: status> for the <startup>.
+    Log "Starting application..." to the <console>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -55,26 +55,26 @@ The entry point for every ARO application.
 
 ```aro
 (Application-Start: E-Commerce Platform) {
-    <Log> "Starting E-Commerce Platform..." to the <console>.
+    Log "Starting E-Commerce Platform..." to the <console>.
 
     (* Load configuration *)
-    <Read> the <config: JSON> from the <file: "./config.json">.
-    <Publish> as <app-config> <config>.
+    Read the <config: JSON> from the <file: "./config.json">.
+    Publish as <app-config> <config>.
 
     (* Initialize database connection *)
-    <Connect> to <host: "${config.database.host}"> on port <config: database.port> as <database>.
+    Connect to <host: "${config.database.host}"> on port <config: database.port> as <database>.
 
     (* Start HTTP server *)
-    <Start> the <http-server> on port <config: server.port>.
+    Start the <http-server> on port <config: server.port>.
 
     (* Start file watcher for uploads *)
-    <Watch> the <directory: "./uploads"> as <upload-watcher>.
+    Watch the <directory: "./uploads"> as <upload-watcher>.
 
     (* Start background scheduler *)
-    <Start> the <scheduler>.
+    Start the <scheduler>.
 
-    <Log> "Platform ready on port ${config.server.port}" to the <console>.
-    <Return> an <OK: status> for the <startup>.
+    Log "Platform ready on port ${config.server.port}" to the <console>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -85,16 +85,16 @@ Statements execute sequentially, so order matters:
 ```aro
 (Application-Start: Ordered Initialization) {
     (* 1. Load config first - other steps depend on it *)
-    <Read> the <config> from the <file: "./config.json">.
-    <Publish> as <app-config> <config>.
+    Read the <config> from the <file: "./config.json">.
+    Publish as <app-config> <config>.
 
     (* 2. Initialize database - services need it *)
-    <Connect> to <database-host> as <database>.
+    Connect to <database-host> as <database>.
 
     (* 3. Start services - they use config and database *)
-    <Start> the <http-server> on port <config: port>.
+    Start the <http-server> on port <config: port>.
 
-    <Return> an <OK: status> for the <startup>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -108,16 +108,16 @@ Called on graceful shutdown (SIGTERM, SIGINT, or programmatic stop):
 
 ```aro
 (Application-End: Success) {
-    <Log> "Shutting down gracefully..." to the <console>.
+    Log "Shutting down gracefully..." to the <console>.
 
     (* Stop accepting new requests *)
-    <Stop> the <http-server>.
+    Stop the <http-server>.
 
     (* Close database connections *)
-    <Close> the <database-connections>.
+    Close the <database-connections>.
 
-    <Log> "Shutdown complete. Goodbye!" to the <console>.
-    <Return> an <OK: status> for the <shutdown>.
+    Log "Shutdown complete. Goodbye!" to the <console>.
+    Return an <OK: status> for the <shutdown>.
 }
 ```
 
@@ -127,15 +127,15 @@ Called when the application crashes or encounters a fatal error:
 
 ```aro
 (Application-End: Error) {
-    <Extract> the <error> from the <shutdown: error>.
-    <Extract> the <code> from the <shutdown: code>.
-    <Extract> the <reason> from the <shutdown: reason>.
+    Extract the <error> from the <shutdown: error>.
+    Extract the <code> from the <shutdown: code>.
+    Extract the <reason> from the <shutdown: reason>.
 
-    <Log> "FATAL ERROR: ${reason}" to the <console>.
-    <Log> <error> to the <console>.
+    Log "FATAL ERROR: ${reason}" to the <console>.
+    Log <error> to the <console>.
 
     (* Send alert to operations *)
-    <Send> the <crash-alert> to the <ops-webhook> with {
+    Send the <crash-alert> to the <ops-webhook> with {
         service: "E-Commerce Platform",
         error: <error>,
         code: <code>,
@@ -144,9 +144,9 @@ Called when the application crashes or encounters a fatal error:
     }.
 
     (* Attempt graceful cleanup *)
-    <Close> the <database-connections>.
+    Close the <database-connections>.
 
-    <Return> an <OK: status> for the <error-handling>.
+    Return an <OK: status> for the <error-handling>.
 }
 ```
 
@@ -180,17 +180,17 @@ The application runs and exits when Application-Start completes.
 
 ### Keeping Applications Alive
 
-For servers that should run indefinitely, use the `<Keepalive>` action:
+For servers that should run indefinitely, use the `Keepalive` action:
 
 ```aro
 (Application-Start: My Server) {
-    <Start> the <http-server> on port 8080.
-    <Keepalive> the <application> for the <events>.
-    <Return> an <OK: status> for the <startup>.
+    Start the <http-server> on port 8080.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
-The `<Keepalive>` action blocks until interrupted (Ctrl+C or kill signal).
+The `Keepalive` action blocks until interrupted (Ctrl+C or kill signal).
 
 ### Graceful Shutdown
 
@@ -217,14 +217,14 @@ When an unhandled error occurs:
 
 ```aro
 (Application-Start: Web Server) {
-    <Start> the <http-server> on port 8080.
-    <Keepalive> the <application> for the <events>.
-    <Return> an <OK: status> for the <startup>.
+    Start the <http-server> on port 8080.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
 }
 
 (Application-End: Success) {
-    <Stop> the <http-server>.
-    <Return> an <OK: status> for the <shutdown>.
+    Stop the <http-server>.
+    Return an <OK: status> for the <shutdown>.
 }
 ```
 
@@ -232,14 +232,14 @@ When an unhandled error occurs:
 
 ```aro
 (Application-Start: File Processor) {
-    <Watch> the <directory: "./inbox"> as <file-watcher>.
-    <Keepalive> the <application> for the <events>.
-    <Return> an <OK: status> for the <startup>.
+    Watch the <directory: "./inbox"> as <file-watcher>.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
 }
 
 (Application-End: Success) {
-    <Stop> the <file-watcher>.
-    <Return> an <OK: status> for the <shutdown>.
+    Stop the <file-watcher>.
+    Return an <OK: status> for the <shutdown>.
 }
 ```
 
@@ -247,14 +247,14 @@ When an unhandled error occurs:
 
 ```aro
 (Application-Start: Socket Server) {
-    <Listen> on port 9000 as <socket-server>.
-    <Keepalive> the <application> for the <events>.
-    <Return> an <OK: status> for the <startup>.
+    Listen on port 9000 as <socket-server>.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
 }
 
 (Application-End: Success) {
-    <Close> the <socket-server>.
-    <Return> an <OK: status> for the <shutdown>.
+    Close the <socket-server>.
+    Return an <OK: status> for the <shutdown>.
 }
 ```
 
@@ -263,31 +263,31 @@ When an unhandled error occurs:
 ```aro
 (Application-Start: Full Stack) {
     (* HTTP API *)
-    <Start> the <http-server> on port 8080.
+    Start the <http-server> on port 8080.
 
     (* WebSocket server *)
-    <Listen> on port 8081 as <websocket-server>.
+    Listen on port 8081 as <websocket-server>.
 
     (* File watcher *)
-    <Watch> the <directory: "./uploads"> as <upload-watcher>.
+    Watch the <directory: "./uploads"> as <upload-watcher>.
 
     (* Background jobs *)
-    <Start> the <job-scheduler>.
+    Start the <job-scheduler>.
 
     (* Keep the application running *)
-    <Keepalive> the <application> for the <events>.
+    Keepalive the <application> for the <events>.
 
-    <Return> an <OK: status> for the <startup>.
+    Return an <OK: status> for the <startup>.
 }
 
 (Application-End: Success) {
     (* Stop in reverse order *)
-    <Stop> the <job-scheduler>.
-    <Stop> the <upload-watcher>.
-    <Close> the <websocket-server>.
-    <Stop> the <http-server>.
+    Stop the <job-scheduler>.
+    Stop the <upload-watcher>.
+    Close the <websocket-server>.
+    Stop the <http-server>.
 
-    <Return> an <OK: status> for the <shutdown>.
+    Return an <OK: status> for the <shutdown>.
 }
 ```
 
@@ -297,11 +297,11 @@ When an unhandled error occurs:
 
 ```aro
 (Application-Start: Configured App) {
-    <Read> the <config: JSON> from the <file: "./config.json">.
-    <Publish> as <app-config> <config>.
+    Read the <config: JSON> from the <file: "./config.json">.
+    Publish as <app-config> <config>.
 
-    <Start> the <http-server> on port <config: port>.
-    <Return> an <OK: status> for the <startup>.
+    Start the <http-server> on port <config: port>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -309,13 +309,13 @@ When an unhandled error occurs:
 
 ```aro
 (Application-Start: Environment Config) {
-    <Extract> the <port> from the <environment: PORT>.
-    <Extract> the <db-url> from the <environment: DATABASE_URL>.
+    Extract the <port> from the <environment: PORT>.
+    Extract the <db-url> from the <environment: DATABASE_URL>.
 
-    <Connect> to <db-url> as <database>.
-    <Start> the <http-server> on port <port>.
+    Connect to <db-url> as <database>.
+    Start the <http-server> on port <port>.
 
-    <Return> an <OK: status> for the <startup>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -323,12 +323,12 @@ When an unhandled error occurs:
 
 ```aro
 (Application-Start: Config with Defaults) {
-    <Extract> the <port> from the <environment: PORT>.
+    Extract the <port> from the <environment: PORT>.
 
-    <Set> the <port> to 8080 when <port> is empty.
+    Set the <port> to 8080 when <port> is empty.
 
-    <Start> the <http-server> on port <port>.
-    <Return> an <OK: status> for the <startup>.
+    Start the <http-server> on port <port>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -350,29 +350,29 @@ paths:
 **main.aro:**
 ```aro
 (Application-Start: Healthy App) {
-    <Set> the <startup-time> to <current-time>.
-    <Publish> as <app-startup-time> <startup-time>.
+    Set the <startup-time> to <current-time>.
+    Publish as <app-startup-time> <startup-time>.
 
-    <Keepalive> the <application> for the <events>.
-    <Return> an <OK: status> for the <startup>.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
 }
 
 (healthCheck: Health API) {
-    <Create> the <health> with {
+    Create the <health> with {
         status: "healthy",
         uptime: <current-time> - <app-startup-time>,
         version: "1.0.0"
     }.
-    <Return> an <OK: status> with <health>.
+    Return an <OK: status> with <health>.
 }
 
 (readinessCheck: Health API) {
     (* Check dependencies *)
-    <Check> the <database-connection>.
-    <Check> the <cache-connection>.
+    Check the <database-connection>.
+    Check the <cache-connection>.
 
-    <Return> a <ServiceUnavailable: status> with { ready: false } when <checks: allPassed> is false.
-    <Return> an <OK: status> with { ready: true }.
+    Return a <ServiceUnavailable: status> with { ready: false } when <checks: allPassed> is false.
+    Return an <OK: status> with { ready: true }.
 }
 ```
 
@@ -383,18 +383,18 @@ paths:
 ```aro
 (Application-Start: Fail Fast) {
     (* Check critical config first *)
-    <Read> the <config> from the <file: "./config.json">.
+    Read the <config> from the <file: "./config.json">.
 
     when <config: database> is empty {
-        <Log> "Missing database configuration" to the <console>.
-        <Throw> a <ConfigurationError> for the <missing: database>.
+        Log "Missing database configuration" to the <console>.
+        Throw a <ConfigurationError> for the <missing: database>.
     }
 
     (* Then initialize services *)
-    <Connect> to <config: database.url> as <database>.
-    <Start> the <http-server> on port <config: port>.
+    Connect to <config: database.url> as <database>.
+    Start the <http-server> on port <config: port>.
 
-    <Return> an <OK: status> for the <startup>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -402,20 +402,20 @@ paths:
 
 ```aro
 (Application-End: Success) {
-    <Log> "Initiating graceful shutdown..." to the <console>.
+    Log "Initiating graceful shutdown..." to the <console>.
 
     (* 1. Stop accepting new work *)
-    <Stop> the <http-server>.
+    Stop the <http-server>.
 
     (* 2. Wait for in-progress work *)
-    <Wait> for the <pending-requests> with timeout 30.
+    Wait for the <pending-requests> with timeout 30.
 
     (* 3. Close external connections *)
-    <Close> the <database-connections>.
-    <Close> the <cache-connections>.
+    Close the <database-connections>.
+    Close the <cache-connections>.
 
-    <Log> "Shutdown complete" to the <console>.
-    <Return> an <OK: status> for the <shutdown>.
+    Log "Shutdown complete" to the <console>.
+    Return an <OK: status> for the <shutdown>.
 }
 ```
 
@@ -423,21 +423,21 @@ paths:
 
 ```aro
 (Application-Start: Observable App) {
-    <Log> "APPLICATION_STARTING" to the <console>.
+    Log "APPLICATION_STARTING" to the <console>.
 
-    <Start> the <http-server> on port 8080.
+    Start the <http-server> on port 8080.
 
-    <Log> "APPLICATION_READY" to the <console>.
-    <Return> an <OK: status> for the <startup>.
+    Log "APPLICATION_READY" to the <console>.
+    Return an <OK: status> for the <startup>.
 }
 
 (Application-End: Success) {
-    <Log> "APPLICATION_STOPPING" to the <console>.
+    Log "APPLICATION_STOPPING" to the <console>.
 
-    <Stop> the <http-server>.
+    Stop the <http-server>.
 
-    <Log> "APPLICATION_STOPPED" to the <console>.
-    <Return> an <OK: status> for the <shutdown>.
+    Log "APPLICATION_STOPPED" to the <console>.
+    Return an <OK: status> for the <shutdown>.
 }
 ```
 

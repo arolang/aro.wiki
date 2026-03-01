@@ -90,14 +90,14 @@ Formal language specification:
 ```aro
 (* Application entry point *)
 (Application-Start: Hello World) {
-    <Log> "Hello, ARO!" to the <console>.
-    <Return> an <OK: status> for the <startup>.
+    Log "Hello, ARO!" to the <console>.
+    Return an <OK: status> for the <startup>.
 }
 
 (* Graceful shutdown *)
 (Application-End: Success) {
-    <Log> "Goodbye!" to the <console>.
-    <Return> an <OK: status> for the <shutdown>.
+    Log "Goodbye!" to the <console>.
+    Return an <OK: status> for the <shutdown>.
 }
 ```
 

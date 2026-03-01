@@ -89,8 +89,8 @@ The ARO linker automatically finds LLVM in standard Homebrew locations.
 # Test native compilation
 mkdir -p HelloWorld
 echo '(Application-Start: Hello) {
-    <Log> the <message> for the <console> with "Hello from native binary!".
-    <Return> an <OK: status> for the <startup>.
+    Log the <message> for the <console> with "Hello from native binary!".
+    Return an <OK: status> for the <startup>.
 }' > HelloWorld/main.aro
 
 aro build ./HelloWorld

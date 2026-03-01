@@ -57,10 +57,10 @@ The handler name determines which event triggers it:
 
 ```aro
 (Handle WebSocket Connect: WebSocket Event Handler) {
-    <Extract> the <connection-id> from the <event: id>.
-    <Extract> the <path> from the <event: path>.
-    <Log> "WebSocket client connected" to the <console>.
-    <Return> an <OK: status> for the <connection>.
+    Extract the <connection-id> from the <event: id>.
+    Extract the <path> from the <event: path>.
+    Log "WebSocket client connected" to the <console>.
+    Return an <OK: status> for the <connection>.
 }
 ```
 
@@ -76,10 +76,10 @@ The handler name determines which event triggers it:
 
 ```aro
 (Handle WebSocket Message: WebSocket Event Handler) {
-    <Extract> the <message> from the <event: message>.
-    <Extract> the <connection-id> from the <event: connectionId>.
-    <Log> "Received message" to the <console>.
-    <Return> an <OK: status> for the <message>.
+    Extract the <message> from the <event: message>.
+    Extract the <connection-id> from the <event: connectionId>.
+    Log "Received message" to the <console>.
+    Return an <OK: status> for the <message>.
 }
 ```
 
@@ -94,10 +94,10 @@ The handler name determines which event triggers it:
 
 ```aro
 (Handle WebSocket Disconnect: WebSocket Event Handler) {
-    <Extract> the <connection-id> from the <event: connectionId>.
-    <Extract> the <reason> from the <event: reason>.
-    <Log> "WebSocket client disconnected" to the <console>.
-    <Return> an <OK: status> for the <disconnection>.
+    Extract the <connection-id> from the <event: connectionId>.
+    Extract the <reason> from the <event: reason>.
+    Log "WebSocket client disconnected" to the <console>.
+    Return an <OK: status> for the <disconnection>.
 }
 ```
 
@@ -115,7 +115,7 @@ The handler name determines which event triggers it:
 Send a message to all connected WebSocket clients:
 
 ```aro
-<Broadcast> the <message> to the <websocket>.
+Broadcast the <message> to the <websocket>.
 ```
 
 Messages are automatically serialized to JSON if they are objects.
@@ -124,17 +124,17 @@ Messages are automatically serialized to JSON if they are objects.
 
 ```aro
 (postMessage: Chat API) {
-    <Extract> the <text> from the <request: body message>.
-    <Create> the <message> with {
+    Extract the <text> from the <request: body message>.
+    Create the <message> with {
         text: <text>,
         createdAt: <now>
     }.
-    <Store> the <message> into the <message-repository>.
+    Store the <message> into the <message-repository>.
 
     (* Push to all connected clients *)
-    <Broadcast> the <message> to the <websocket>.
+    Broadcast the <message> to the <websocket>.
 
-    <Return> a <Created: status> with <message>.
+    Return a <Created: status> with <message>.
 }
 ```
 
@@ -156,18 +156,18 @@ WebChat/
 
 ```aro
 (Application-Start: Web Chat) {
-    <Log> "Starting Web Chat..." to the <console>.
-    <Start> the <http-server> with {}.
-    <Log> "Server ready on http://localhost:8080" to the <console>.
-    <Log> "WebSocket available on ws://localhost:8080/ws" to the <console>.
-    <Keepalive> the <application> for the <events>.
-    <Return> an <OK: status> for the <startup>.
+    Log "Starting Web Chat..." to the <console>.
+    Start the <http-server> with {}.
+    Log "Server ready on http://localhost:8080" to the <console>.
+    Log "WebSocket available on ws://localhost:8080/ws" to the <console>.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
 }
 
 (Application-End: Success) {
-    <Log> "Shutting down..." to the <console>.
-    <Stop> the <http-server> with {}.
-    <Return> an <OK: status> for the <shutdown>.
+    Log "Shutting down..." to the <console>.
+    Stop the <http-server> with {}.
+    Return an <OK: status> for the <shutdown>.
 }
 ```
 
@@ -175,25 +175,25 @@ WebChat/
 
 ```aro
 (homePage: Web Chat API) {
-    <Transform> the <html> from the <template: index.html>.
-    <Return> an <OK: status> with <html>.
+    Transform the <html> from the <template: index.html>.
+    Return an <OK: status> with <html>.
 }
 
 (getMessages: Web Chat API) {
-    <Retrieve> the <messages> from the <message-repository>.
-    <Return> an <OK: status> with <messages>.
+    Retrieve the <messages> from the <message-repository>.
+    Return an <OK: status> with <messages>.
 }
 
 (postMessage: Web Chat API) {
-    <Extract> the <body> from the <request: body>.
-    <Extract> the <text: message> from the <body>.
-    <Create> the <message: Message> with {
+    Extract the <body> from the <request: body>.
+    Extract the <text: message> from the <body>.
+    Create the <message: Message> with {
         message: <text>,
         createdAt: <now>
     }.
-    <Store> the <message> into the <message-repository>.
-    <Broadcast> the <message> to the <websocket>.
-    <Return> a <Created: status> with <message>.
+    Store the <message> into the <message-repository>.
+    Broadcast the <message> to the <websocket>.
+    Return a <Created: status> with <message>.
 }
 ```
 
@@ -201,13 +201,13 @@ WebChat/
 
 ```aro
 (Handle WebSocket Connect: WebSocket Event Handler) {
-    <Log> "WebSocket client connected" to the <console>.
-    <Return> an <OK: status> for the <connection>.
+    Log "WebSocket client connected" to the <console>.
+    Return an <OK: status> for the <connection>.
 }
 
 (Handle WebSocket Disconnect: WebSocket Event Handler) {
-    <Log> "WebSocket client disconnected" to the <console>.
-    <Return> an <OK: status> for the <disconnection>.
+    Log "WebSocket client disconnected" to the <console>.
+    Return an <OK: status> for the <disconnection>.
 }
 ```
 
@@ -288,11 +288,11 @@ Choose WebSocket for browser-based real-time features. Use TCP sockets for backe
 
 ```aro
 (Handle WebSocket Connect: WebSocket Event Handler) {
-    <Extract> the <id> from the <event: id>.
-    <Extract> the <remote> from the <event: remoteAddress>.
-    <Log> "Client connected: " to the <console>.
-    <Log> <remote> to the <console>.
-    <Return> an <OK: status> for the <connection>.
+    Extract the <id> from the <event: id>.
+    Extract the <remote> from the <event: remoteAddress>.
+    Log "Client connected: " to the <console>.
+    Log <remote> to the <console>.
+    Return an <OK: status> for the <connection>.
 }
 ```
 

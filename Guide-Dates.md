@@ -8,7 +8,7 @@ The `<now>` variable is always available without declaration. It returns the cur
 
 ```aro
 (* Log current time *)
-<Log> <now> to the <console>.
+Log <now> to the <console>.
 ```
 
 Output: `2025-12-29T15:20:49Z`
@@ -19,15 +19,15 @@ Access `<now>` in different timezones using qualifiers:
 
 ```aro
 (* UTC (default) *)
-<Log> <now: utc> to the <console>.
+Log <now: utc> to the <console>.
 
 (* Local system time *)
-<Log> <now: local> to the <console>.
+Log <now: local> to the <console>.
 
 (* IANA timezone names *)
-<Log> <now: Europe/Berlin> to the <console>.
-<Log> <now: America/New_York> to the <console>.
-<Log> <now: Asia/Tokyo> to the <console>.
+Log <now: Europe/Berlin> to the <console>.
+Log <now: America/New_York> to the <console>.
+Log <now: Asia/Tokyo> to the <console>.
 ```
 
 ## Date Properties
@@ -36,31 +36,31 @@ Extract individual components from dates using qualifiers:
 
 ```aro
 (* Get year from current date *)
-<Extract> the <year> from the <now: year>.
+Extract the <year> from the <now: year>.
 
 (* Get month (1-12) *)
-<Extract> the <month> from the <now: month>.
+Extract the <month> from the <now: month>.
 
 (* Get day of month (1-31) *)
-<Extract> the <day> from the <now: day>.
+Extract the <day> from the <now: day>.
 
 (* Get hour (0-23) *)
-<Extract> the <hour> from the <now: hour>.
+Extract the <hour> from the <now: hour>.
 
 (* Get minute (0-59) *)
-<Extract> the <minute> from the <now: minute>.
+Extract the <minute> from the <now: minute>.
 
 (* Get second (0-59) *)
-<Extract> the <second> from the <now: second>.
+Extract the <second> from the <now: second>.
 
 (* Get day of week (Sunday=1, Monday=2, ..., Saturday=7) *)
-<Extract> the <day-of-week> from the <now: dayOfWeek>.
+Extract the <day-of-week> from the <now: dayOfWeek>.
 
 (* Get Unix timestamp *)
-<Extract> the <timestamp> from the <now: timestamp>.
+Extract the <timestamp> from the <now: timestamp>.
 
 (* Get ISO 8601 string *)
-<Extract> the <iso-string> from the <now: iso>.
+Extract the <iso-string> from the <now: iso>.
 ```
 
 ## Parsing Dates
@@ -69,11 +69,11 @@ Parse ISO 8601 date strings into ARODate objects:
 
 ```aro
 (* Parse a date string *)
-<Compute> the <meeting: date> from "2025-06-15T14:00:00Z".
+Compute the <meeting: date> from "2025-06-15T14:00:00Z".
 
 (* Extract properties from parsed date *)
-<Extract> the <meeting-year> from the <meeting: year>.
-<Extract> the <meeting-month> from the <meeting: month>.
+Extract the <meeting-year> from the <meeting: year>.
+Extract the <meeting-month> from the <meeting: month>.
 ```
 
 Supported formats:
@@ -88,16 +88,16 @@ Format dates using pattern strings:
 
 ```aro
 (* Format current date *)
-<Compute> the <formatted: format> from <now> with "MMMM dd, yyyy".
+Compute the <formatted: format> from <now> with "MMMM dd, yyyy".
 (* Result: "December 29, 2025" *)
 
-<Compute> the <short-date: format> from <now> with "MMM dd, yyyy".
+Compute the <short-date: format> from <now> with "MMM dd, yyyy".
 (* Result: "Dec 29, 2025" *)
 
-<Compute> the <time-only: format> from <now> with "HH:mm:ss".
+Compute the <time-only: format> from <now> with "HH:mm:ss".
 (* Result: "15:20:49" *)
 
-<Compute> the <european: format> from <now> with "dd.MM.yyyy".
+Compute the <european: format> from <now> with "dd.MM.yyyy".
 (* Result: "29.12.2025" *)
 ```
 
@@ -127,15 +127,15 @@ Create dates relative to another date using offset qualifiers:
 
 ```aro
 (* Add time *)
-<Compute> the <tomorrow: +1d> from <now>.
-<Compute> the <next-week: +7d> from <now>.
-<Compute> the <in-one-hour: +1h> from <now>.
-<Compute> the <in-30-minutes: +30m> from <now>.
+Compute the <tomorrow: +1d> from <now>.
+Compute the <next-week: +7d> from <now>.
+Compute the <in-one-hour: +1h> from <now>.
+Compute the <in-30-minutes: +30m> from <now>.
 
 (* Subtract time *)
-<Compute> the <yesterday: -1d> from <now>.
-<Compute> the <last-week: -7d> from <now>.
-<Compute> the <one-hour-ago: -1h> from <now>.
+Compute the <yesterday: -1d> from <now>.
+Compute the <last-week: -7d> from <now>.
+Compute the <one-hour-ago: -1h> from <now>.
 ```
 
 ### Offset Units
@@ -156,17 +156,17 @@ Create and work with date ranges:
 
 ```aro
 (* Create a date range *)
-<Create> the <vacation: date-range> from <start-date> to <end-date>.
+Create the <vacation: date-range> from <start-date> to <end-date>.
 
 (* Get range properties *)
-<Extract> the <days> from the <vacation: days>.
-<Extract> the <hours> from the <vacation: hours>.
-<Extract> the <minutes> from the <vacation: minutes>.
-<Extract> the <seconds> from the <vacation: seconds>.
+Extract the <days> from the <vacation: days>.
+Extract the <hours> from the <vacation: hours>.
+Extract the <minutes> from the <vacation: minutes>.
+Extract the <seconds> from the <vacation: seconds>.
 
 (* Get range endpoints *)
-<Extract> the <start> from the <vacation: start>.
-<Extract> the <end> from the <vacation: end>.
+Extract the <start> from the <vacation: start>.
+Extract the <end> from the <vacation: end>.
 ```
 
 ### Range Membership
@@ -175,11 +175,11 @@ Check if a date falls within a range using `in` operator in when clauses:
 
 ```aro
 when <booking-date> in <vacation> {
-    <Log> "Booking is during vacation" to the <console>.
+    Log "Booking is during vacation" to the <console>.
 }
 
 when <check-date> not in <vacation> {
-    <Log> "Date is outside vacation period" to the <console>.
+    Log "Date is outside vacation period" to the <console>.
 }
 ```
 
@@ -189,13 +189,13 @@ Calculate the distance between two dates:
 
 ```aro
 (* Calculate distance to deadline *)
-<Compute> the <remaining: distance> from <now> to <deadline>.
+Compute the <remaining: distance> from <now> to <deadline>.
 
 (* Get distance in various units *)
-<Extract> the <days-left> from the <remaining: days>.
-<Extract> the <hours-left> from the <remaining: hours>.
-<Extract> the <minutes-left> from the <remaining: minutes>.
-<Extract> the <seconds-left> from the <remaining: seconds>.
+Extract the <days-left> from the <remaining: days>.
+Extract the <hours-left> from the <remaining: hours>.
+Extract the <minutes-left> from the <remaining: minutes>.
+Extract the <seconds-left> from the <remaining: seconds>.
 ```
 
 ## Recurrence Patterns
@@ -204,29 +204,29 @@ Create recurring schedules:
 
 ```aro
 (* Simple intervals *)
-<Create> the <daily: recurrence> with "every day".
-<Create> the <weekly: recurrence> with "every week".
-<Create> the <biweekly: recurrence> with "every 2 weeks".
-<Create> the <monthly: recurrence> with "every month".
+Create the <daily: recurrence> with "every day".
+Create the <weekly: recurrence> with "every week".
+Create the <biweekly: recurrence> with "every 2 weeks".
+Create the <monthly: recurrence> with "every month".
 
 (* Weekday-based *)
-<Create> the <mondays: recurrence> with "every monday".
-<Create> the <fridays: recurrence> with "every friday".
-<Create> the <second-tuesday: recurrence> with "every second tuesday".
-<Create> the <last-friday: recurrence> with "every last friday".
+Create the <mondays: recurrence> with "every monday".
+Create the <fridays: recurrence> with "every friday".
+Create the <second-tuesday: recurrence> with "every second tuesday".
+Create the <last-friday: recurrence> with "every last friday".
 ```
 
 ### Getting Occurrences
 
 ```aro
 (* Get next occurrence *)
-<Extract> the <next-meeting> from the <weekly: next>.
+Extract the <next-meeting> from the <weekly: next>.
 
 (* Get previous occurrence *)
-<Extract> the <last-meeting> from the <weekly: previous>.
+Extract the <last-meeting> from the <weekly: previous>.
 
 (* Get pattern string *)
-<Extract> the <pattern> from the <weekly: pattern>.
+Extract the <pattern> from the <weekly: pattern>.
 ```
 
 ## Date Comparisons
@@ -236,16 +236,16 @@ Compare dates in when clauses:
 ```aro
 (* Before/after comparisons *)
 when <booking-date> before <deadline> {
-    <Log> "Booking is before deadline" to the <console>.
+    Log "Booking is before deadline" to the <console>.
 }
 
 when <event-date> after <now> {
-    <Log> "Event is in the future" to the <console>.
+    Log "Event is in the future" to the <console>.
 }
 
 (* Combined with other conditions *)
 when <order-date> after <start> and <order-date> before <end> {
-    <Log> "Order is within the period" to the <console>.
+    Log "Order is within the period" to the <console>.
 }
 ```
 
@@ -253,34 +253,34 @@ when <order-date> after <start> and <order-date> before <end> {
 
 ```aro
 (Application-Start: Booking System) {
-    <Log> "=== Booking System ===" to the <console>.
+    Log "=== Booking System ===" to the <console>.
 
     (* Get current time *)
-    <Log> <now> to the <console>.
+    Log <now> to the <console>.
 
     (* Parse booking deadline *)
-    <Compute> the <deadline: date> from "2025-12-31T23:59:59Z".
+    Compute the <deadline: date> from "2025-12-31T23:59:59Z".
 
     (* Calculate days remaining *)
-    <Compute> the <remaining: distance> from <now> to <deadline>.
-    <Extract> the <days-left> from the <remaining: days>.
-    <Log> <days-left> to the <console>.
+    Compute the <remaining: distance> from <now> to <deadline>.
+    Extract the <days-left> from the <remaining: days>.
+    Log <days-left> to the <console>.
 
     (* Check if booking is still open *)
     when <now> before <deadline> {
-        <Log> "Bookings are still open!" to the <console>.
+        Log "Bookings are still open!" to the <console>.
     }
 
     (* Format deadline for display *)
-    <Compute> the <formatted-deadline: format> from <deadline> with "MMMM dd, yyyy".
-    <Log> <formatted-deadline> to the <console>.
+    Compute the <formatted-deadline: format> from <deadline> with "MMMM dd, yyyy".
+    Log <formatted-deadline> to the <console>.
 
     (* Create weekly reminder schedule *)
-    <Create> the <reminders: recurrence> with "every monday".
-    <Extract> the <next-reminder> from the <reminders: next>.
-    <Log> <next-reminder> to the <console>.
+    Create the <reminders: recurrence> with "every monday".
+    Extract the <next-reminder> from the <reminders: next>.
+    Log <next-reminder> to the <console>.
 
-    <Return> an <OK: status> for the <booking-system>.
+    Return an <OK: status> for the <booking-system>.
 }
 ```
 

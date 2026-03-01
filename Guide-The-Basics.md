@@ -44,8 +44,8 @@ import ../user-service
 import ../payment-service
 
 (Application-Start: API Gateway) {
-    <Keepalive> the <application> for the <events>.
-    <Return> an <OK: status> for the <startup>.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -90,11 +90,11 @@ A **feature set** is the primary organizational unit in ARO. It groups related s
 
 ```aro
 (Validate User Credentials: Authentication) {
-    <Extract> the <username> from the <request: body.username>.
-    <Extract> the <password> from the <request: body.password>.
-    <Retrieve> the <user> from the <user-repository> where username = <username>.
-    <Compare> the <password> against the <user: passwordHash>.
-    <Return> an <OK: status> with <user>.
+    Extract the <username> from the <request: body.username>.
+    Extract the <password> from the <request: body.password>.
+    Retrieve the <user> from the <user-repository> where username = <username>.
+    Compare the <password> against the <user: passwordHash>.
+    Return an <OK: status> with <user>.
 }
 ```
 
@@ -110,7 +110,7 @@ Every statement in ARO follows the **Action-Result-Object** pattern:
 
 | Component | Description | Example |
 |-----------|-------------|---------|
-| Action | The verb/operation | `<Extract>`, `<Create>`, `<Return>` |
+| Action | The verb/operation | `Extract`, `Create`, `Return` |
 | Article | Optional: a, an, the | `the`, `a`, `an` |
 | Result | The output variable | `<user>`, `<data: processed>` |
 | Preposition | Relationship word | `from`, `to`, `for`, `with` |
@@ -122,9 +122,9 @@ Every statement in ARO follows the **Action-Result-Object** pattern:
 Every statement ends with a period (`.`):
 
 ```aro
-<Extract> the <user-id> from the <pathParameters: id>.
-<Retrieve> the <user> from the <user-repository>.
-<Return> an <OK: status> with <user>.
+Extract the <user-id> from the <pathParameters: id>.
+Retrieve the <user> from the <user-repository>.
+Return an <OK: status> with <user>.
 ```
 
 ## Variables
@@ -165,10 +165,10 @@ Use hyphens for multi-word names:
 Variables are bound when they appear as the result of an action:
 
 ```aro
-<Extract> the <user-name> from the <request: body>.
+Extract the <user-name> from the <request: body>.
 (* user-name is now bound and can be used *)
 
-<Create> the <greeting> with "Hello, ${user-name}!".
+Create the <greeting> with "Hello, ${user-name}!".
 (* greeting is now bound *)
 ```
 
@@ -177,9 +177,9 @@ Variables are bound when they appear as the result of an action:
 ARO uses English articles (`a`, `an`, `the`) for readability:
 
 ```aro
-<Return> an <OK: status> for the <request>.
-<Create> a <user> with <user-data>.
-<Extract> the <id> from the <pathParameters: id>.
+Return an <OK: status> for the <request>.
+Create a <user> with <user-data>.
+Extract the <id> from the <pathParameters: id>.
 ```
 
 Articles are syntactically required but don't affect semantics.
@@ -216,16 +216,16 @@ Prepositions define the relationship between result and object:
 
 | Preposition | Meaning | Example |
 |-------------|---------|---------|
-| `from` | Data source | `<Extract> the <id> from the <request>` |
-| `to` | Destination | `<Send> the <email> to the <user>` |
-| `for` | Purpose/benefit | `<Compute> the <hash> for the <password>` |
-| `with` | Accompaniment | `<Create> the <user> with <data>` |
-| `into` | Storage target | `<Store> the <user> into the <repository>` |
-| `against` | Comparison | `<Compare> the <a> against the <b>` |
-| `on` | Location/port | `<Start> the <server> on port 8080` |
-| `as` | Alias/role | `<Publish> as <alias> <variable>` |
-| `at` | Location/path | `<Make> the <directory> at the <path>` |
-| `by` | Delimiter/criterion | `<Split> the <parts> from <text> by /,/` |
+| `from` | Data source | `Extract the <id> from the <request>` |
+| `to` | Destination | `Send the <email> to the <user>` |
+| `for` | Purpose/benefit | `Compute the <hash> for the <password>` |
+| `with` | Accompaniment | `Create the <user> with <data>` |
+| `into` | Storage target | `Store the <user> into the <repository>` |
+| `against` | Comparison | `Compare the <a> against the <b>` |
+| `on` | Location/port | `Start the <server> on port 8080` |
+| `as` | Alias/role | `Publish as <alias> <variable>` |
+| `at` | Location/path | `Make the <directory> at the <path>` |
+| `by` | Delimiter/criterion | `Split the <parts> from <text> by /,/` |
 
 ## Literals
 
@@ -234,7 +234,7 @@ Prepositions define the relationship between result and object:
 Strings are enclosed in double quotes:
 
 ```aro
-<Log> "Hello, World!" to the <console>.
+Log "Hello, World!" to the <console>.
 ```
 
 ### String Interpolation
@@ -242,8 +242,8 @@ Strings are enclosed in double quotes:
 Use `${}` for variable interpolation:
 
 ```aro
-<Create> the <greeting> with "Hello, ${user-name}!".
-<Log> "User ${user-id} logged in" to the <console>.
+Create the <greeting> with "Hello, ${user-name}!".
+Log "User ${user-id} logged in" to the <console>.
 ```
 
 ### Object Literals
@@ -251,13 +251,13 @@ Use `${}` for variable interpolation:
 Create structured data with curly braces:
 
 ```aro
-<Create> the <user> with {
+Create the <user> with {
     name: "John Doe",
     email: "john@example.com",
     role: "admin"
 }.
 
-<Create> the <config> with {
+Create the <config> with {
     port: 8080,
     host: "localhost",
     debug: true
@@ -269,9 +269,9 @@ Create structured data with curly braces:
 Numbers are written directly:
 
 ```aro
-<Start> the <http-server> on port 8080.
-<Set> the <timeout> to 30.
-<Configure> the <retry-count> with 3.
+Start the <http-server> on port 8080.
+Set the <timeout> to 30.
+Configure the <retry-count> with 3.
 ```
 
 ## Type Hints
@@ -279,9 +279,9 @@ Numbers are written directly:
 Add type hints with a colon in the result:
 
 ```aro
-<Read> the <config: JSON> from the <file: "./config.json">.
-<Read> the <data: bytes> from the <file: "./image.png">.
-<Transform> the <users: List> from the <response: body>.
+Read the <config: JSON> from the <file: "./config.json">.
+Read the <data: bytes> from the <file: "./image.png">.
+Transform the <users: List> from the <response: body>.
 ```
 
 ## Conditions
@@ -291,9 +291,9 @@ Add type hints with a colon in the result:
 Filter data with `where`:
 
 ```aro
-<Retrieve> the <user> from the <user-repository> where id = <user-id>.
-<Retrieve> the <orders> from the <order-repository> where status = "pending".
-<Delete> the <sessions> from the <session-repository> where userId = <user-id>.
+Retrieve the <user> from the <user-repository> where id = <user-id>.
+Retrieve the <orders> from the <order-repository> where status = "pending".
+Delete the <sessions> from the <session-repository> where userId = <user-id>.
 ```
 
 ### Multiple Conditions
@@ -301,7 +301,7 @@ Filter data with `where`:
 Combine conditions with `and`:
 
 ```aro
-<Retrieve> the <orders> from the <order-repository>
+Retrieve the <orders> from the <order-repository>
     where status = "pending" and customerId = <customer-id>.
 ```
 
@@ -314,8 +314,8 @@ The required entry point:
 ```aro
 (Application-Start: My Application) {
     (* Initialization code *)
-    <Keepalive> the <application> for the <events>.
-    <Return> an <OK: status> for the <startup>.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -326,12 +326,12 @@ Optional exit handlers:
 ```aro
 (Application-End: Success) {
     (* Cleanup on graceful shutdown *)
-    <Return> an <OK: status> for the <shutdown>.
+    Return an <OK: status> for the <shutdown>.
 }
 
 (Application-End: Error) {
     (* Cleanup on error *)
-    <Return> an <OK: status> for the <error-handling>.
+    Return an <OK: status> for the <error-handling>.
 }
 ```
 
@@ -366,12 +366,12 @@ ARO is whitespace-insensitive. These are equivalent:
 
 ```aro
 (* Compact *)
-(listUsers: API) { <Retrieve> the <users> from the <repository>. <Return> an <OK: status> with <users>. }
+(listUsers: API) { Retrieve the <users> from the <repository>. Return an <OK: status> with <users>. }
 
 (* Expanded *)
 (listUsers: API) {
-    <Retrieve> the <users> from the <repository>.
-    <Return> an <OK: status> with <users>.
+    Retrieve the <users> from the <repository>.
+    Return an <OK: status> with <users>.
 }
 ```
 

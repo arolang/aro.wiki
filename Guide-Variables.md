@@ -9,10 +9,10 @@ Variables in ARO hold values during execution. This chapter explains how variabl
 Variables are implicitly declared when they appear as the result of an action:
 
 ```aro
-<Extract> the <user-id> from the <request: parameters>.
+Extract the <user-id> from the <request: parameters>.
 (* user-id is now declared and bound *)
 
-<Create> the <user> with <user-data>.
+Create the <user> with <user-data>.
 (* user is now declared and bound *)
 ```
 
@@ -47,9 +47,9 @@ Add qualifiers to access properties:
 Qualifiers can be chained conceptually, but typically you extract step by step:
 
 ```aro
-<Extract> the <order> from the <request: body>.
-<Extract> the <items> from the <order: lineItems>.
-<Extract> the <first-item> from the <items: first>.
+Extract the <order> from the <request: body>.
+Extract the <items> from the <order: lineItems>.
+Extract the <first-item> from the <items: first>.
 ```
 
 ## Variable Scoping
@@ -60,13 +60,13 @@ Variables are scoped to their feature set:
 
 ```aro
 (GET /users/{id}: User API) {
-    <Extract> the <user-id> from the <request: parameters>.
+    Extract the <user-id> from the <request: parameters>.
     (* user-id is available here *)
 
-    <Retrieve> the <user> from the <repository> where id = <user-id>.
+    Retrieve the <user> from the <repository> where id = <user-id>.
     (* user is available here *)
 
-    <Return> an <OK: status> with <user>.
+    Return an <OK: status> with <user>.
 }
 (* user-id and user are NOT available outside this feature set *)
 ```
@@ -78,8 +78,8 @@ Variables don't persist across feature set executions:
 ```aro
 (GET /count: Counter API) {
     (* This won't work - count doesn't persist *)
-    <Set> the <count> to <count> + 1.
-    <Return> an <OK: status> with <count>.
+    Set the <count> to <count> + 1.
+    Return an <OK: status> with <count>.
 }
 ```
 
@@ -87,10 +87,10 @@ Use repositories for persistence:
 
 ```aro
 (GET /count: Counter API) {
-    <Retrieve> the <counter> from the <counter-repository>.
-    <Compute> the <new-count> from <counter: value> + 1.
-    <Store> the <counter> with { value: <new-count> } into the <counter-repository>.
-    <Return> an <OK: status> with <new-count>.
+    Retrieve the <counter> from the <counter-repository>.
+    Compute the <new-count> from <counter: value> + 1.
+    Store the <counter> with { value: <new-count> } into the <counter-repository>.
+    Return an <OK: status> with <new-count>.
 }
 ```
 
@@ -98,21 +98,21 @@ Use repositories for persistence:
 
 ### Cross-Feature-Set Access
 
-Use `<Publish>` to make variables available across feature sets:
+Use `Publish` to make variables available across feature sets:
 
 ```aro
 (* In config.aro *)
 (Load Config: Initialization) {
-    <Read> the <config: JSON> from the <file: "./config.json">.
-    <Publish> as <app-config> <config>.
-    <Return> an <OK: status> for the <loading>.
+    Read the <config: JSON> from the <file: "./config.json">.
+    Publish as <app-config> <config>.
+    Return an <OK: status> for the <loading>.
 }
 
 (* In any other file *)
 (GET /settings: Settings API) {
     (* Access the published variable *)
-    <Extract> the <port> from the <app-config: port>.
-    <Return> an <OK: status> with <port>.
+    Extract the <port> from the <app-config: port>.
+    Return an <OK: status> with <port>.
 }
 ```
 
@@ -125,16 +125,16 @@ Use `<Publish>` to make variables available across feature sets:
 ```aro
 (* Good - publish configuration once *)
 (Application-Start: My App) {
-    <Read> the <config> from the <file: "./config.json">.
-    <Publish> as <app-config> <config>.
-    <Return> an <OK: status> for the <startup>.
+    Read the <config> from the <file: "./config.json">.
+    Publish as <app-config> <config>.
+    Return an <OK: status> for the <startup>.
 }
 
 (* Avoid - don't publish request data *)
 (POST /users: User API) {
-    <Create> the <user> with <data>.
+    Create the <user> with <data>.
     (* Don't do this - user is request-specific *)
-    <Publish> as <current-user> <user>.
+    Publish as <current-user> <user>.
 }
 ```
 
@@ -147,23 +147,23 @@ Data flows through statements sequentially:
 ```aro
 (Process Order: Order Management) {
     (* Input *)
-    <Extract> the <order-data> from the <request: body>.
+    Extract the <order-data> from the <request: body>.
 
     (* Validation *)
-    <Validate> the <order-data> for the <order-schema>.
+    Validate the <order-data> for the <order-schema>.
 
     (* Transformation *)
-    <Transform> the <order> from the <order-data>.
+    Transform the <order> from the <order-data>.
 
     (* Enrichment *)
-    <Compute> the <total> for the <order: items>.
-    <Transform> the <enriched-order> from the <order> with { total: <total> }.
+    Compute the <total> for the <order: items>.
+    Transform the <enriched-order> from the <order> with { total: <total> }.
 
     (* Persistence *)
-    <Store> the <enriched-order> into the <order-repository>.
+    Store the <enriched-order> into the <order-repository>.
 
     (* Output *)
-    <Return> a <Created: status> with <enriched-order>.
+    Return a <Created: status> with <enriched-order>.
 }
 ```
 
@@ -173,15 +173,15 @@ Data can flow through different paths:
 
 ```aro
 (GET /users/{id}: User API) {
-    <Extract> the <user-id> from the <request: parameters>.
-    <Retrieve> the <user> from the <repository> where id = <user-id>.
+    Extract the <user-id> from the <request: parameters>.
+    Retrieve the <user> from the <repository> where id = <user-id>.
 
     (* Error path *)
-    <Return> a <NotFound: status> for the <missing: user> when <user> is empty.
+    Return a <NotFound: status> for the <missing: user> when <user> is empty.
 
     (* Success path *)
-    <Transform> the <user-response> from the <user>.
-    <Return> an <OK: status> with <user-response>.
+    Transform the <user-response> from the <user>.
+    Return an <OK: status> with <user-response>.
 }
 ```
 
@@ -192,18 +192,18 @@ Data flows between feature sets via events:
 ```aro
 (* Source - emits event with data *)
 (POST /orders: Order API) {
-    <Create> the <order> with <order-data>.
-    <Store> the <order> into the <order-repository>.
-    <Emit> an <OrderCreated: event> with <order>.
-    <Return> a <Created: status> with <order>.
+    Create the <order> with <order-data>.
+    Store the <order> into the <order-repository>.
+    Emit an <OrderCreated: event> with <order>.
+    Return a <Created: status> with <order>.
 }
 
 (* Target - receives data from event *)
 (Send Confirmation: OrderCreated Handler) {
-    <Extract> the <order> from the <event: order>.
-    <Extract> the <email> from the <order: customerEmail>.
-    <Send> the <confirmation> to the <email>.
-    <Return> an <OK: status> for the <notification>.
+    Extract the <order> from the <event: order>.
+    Extract the <email> from the <order: customerEmail>.
+    Send the <confirmation> to the <email>.
+    Return an <OK: status> for the <notification>.
 }
 ```
 
@@ -214,9 +214,9 @@ Data flows between feature sets via events:
 Provide type hints for clarity:
 
 ```aro
-<Read> the <config: JSON> from the <file: "./config.json">.
-<Read> the <image: bytes> from the <file: "./logo.png">.
-<Transform> the <users: List> from the <response: data>.
+Read the <config: JSON> from the <file: "./config.json">.
+Read the <image: bytes> from the <file: "./logo.png">.
+Transform the <users: List> from the <response: data>.
 ```
 
 ### Common Type Hints
@@ -274,22 +274,22 @@ Available in Application-End:
 Once bound, a variable's value doesn't change:
 
 ```aro
-<Extract> the <user-id> from the <request>.
+Extract the <user-id> from the <request>.
 (* user-id is now "123" - it won't change *)
 
 (* To "modify", create a new variable *)
-<Transform> the <new-value> from the <user-id>.
+Transform the <new-value> from the <user-id>.
 ```
 
 ### Creating Modified Copies
 
-Use `<Transform>` with `with` to create modified copies:
+Use `Transform` with `with` to create modified copies:
 
 ```aro
-<Retrieve> the <user> from the <repository> where id = <id>.
+Retrieve the <user> from the <repository> where id = <id>.
 (* user is { name: "John", status: "pending" } *)
 
-<Transform> the <active-user> from the <user> with { status: "active" }.
+Transform the <active-user> from the <user> with { status: "active" }.
 (* active-user is { name: "John", status: "active" } *)
 (* user is still { name: "John", status: "pending" } *)
 ```
@@ -311,13 +311,13 @@ Repository names must end with `-repository`:
 
 ### Storing Data
 
-Use `<Store>` to save data to a repository:
+Use `Store` to save data to a repository:
 
 ```aro
 (POST /messages: Chat API) {
-    <Extract> the <message> from the <request: body>.
-    <Store> the <message> into the <message-repository>.
-    <Return> a <Created: status> with <message>.
+    Extract the <message> from the <request: body>.
+    Store the <message> into the <message-repository>.
+    Return a <Created: status> with <message>.
 }
 ```
 
@@ -325,12 +325,12 @@ Data is appended to the repository as a list.
 
 ### Retrieving Data
 
-Use `<Retrieve>` to fetch data from a repository:
+Use `Retrieve` to fetch data from a repository:
 
 ```aro
 (GET /messages: Chat API) {
-    <Retrieve> the <messages> from the <message-repository>.
-    <Return> an <OK: status> with <messages>.
+    Retrieve the <messages> from the <message-repository>.
+    Return an <OK: status> with <messages>.
 }
 ```
 
@@ -343,17 +343,17 @@ Repositories are scoped to their business activity:
 ```aro
 (* Both share "Chat API" - same repository *)
 (postMessage: Chat API) {
-    <Store> the <msg> into the <message-repository>.
+    Store the <msg> into the <message-repository>.
 }
 
 (getMessages: Chat API) {
-    <Retrieve> the <msgs> from the <message-repository>.
+    Retrieve the <msgs> from the <message-repository>.
 }
 
 (* Different activity - different repository! *)
 (logError: Logging API) {
     (* This is a separate message-repository *)
-    <Store> the <error> into the <message-repository>.
+    Store the <error> into the <message-repository>.
 }
 ```
 
@@ -365,12 +365,12 @@ For more details, see [Repositories](Guide-Repositories).
 
 ```aro
 (* Good *)
-<Extract> the <customer-email> from the <order: customerEmail>.
-<Retrieve> the <pending-orders> from the <repository> where status = "pending".
+Extract the <customer-email> from the <order: customerEmail>.
+Retrieve the <pending-orders> from the <repository> where status = "pending".
 
 (* Avoid *)
-<Extract> the <e> from the <o: customerEmail>.
-<Retrieve> the <x> from the <repository> where status = "pending".
+Extract the <e> from the <o: customerEmail>.
+Retrieve the <x> from the <repository> where status = "pending".
 ```
 
 ### Single Purpose
@@ -379,13 +379,13 @@ Each variable should have one purpose:
 
 ```aro
 (* Good - clear purpose *)
-<Retrieve> the <user> from the <repository>.
-<Transform> the <user-dto> from the <user>.
-<Return> an <OK: status> with <user-dto>.
+Retrieve the <user> from the <repository>.
+Transform the <user-dto> from the <user>.
+Return an <OK: status> with <user-dto>.
 
 (* Avoid - reusing variable name *)
-<Retrieve> the <data> from the <repository>.
-<Transform> the <data> from the <data>.  (* Confusing *)
+Retrieve the <data> from the <repository>.
+Transform the <data> from the <data>.  (* Confusing *)
 ```
 
 ### Minimize Scope
@@ -395,18 +395,18 @@ Only create variables you need:
 ```aro
 (* Good - minimal variables *)
 (GET /users/{id}: User API) {
-    <Extract> the <id> from the <request: parameters>.
-    <Retrieve> the <user> from the <repository> where id = <id>.
-    <Return> an <OK: status> with <user>.
+    Extract the <id> from the <request: parameters>.
+    Retrieve the <user> from the <repository> where id = <id>.
+    Return an <OK: status> with <user>.
 }
 
 (* Avoid - unnecessary intermediate variables *)
 (GET /users/{id}: User API) {
-    <Extract> the <params> from the <request: parameters>.
-    <Extract> the <id> from the <params: id>.
-    <Retrieve> the <result> from the <repository> where id = <id>.
-    <Extract> the <user> from the <result>.
-    <Return> an <OK: status> with <user>.
+    Extract the <params> from the <request: parameters>.
+    Extract the <id> from the <params: id>.
+    Retrieve the <result> from the <repository> where id = <id>.
+    Extract the <user> from the <result>.
+    Return an <OK: status> with <user>.
 }
 ```
 

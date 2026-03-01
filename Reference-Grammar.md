@@ -52,7 +52,7 @@ statement = aro_statement
 aro_statement = action , [ article ] , result , preposition , [ article ] , object , [ modifiers ] , "." ;
 
 (* Publish statement *)
-publish_statement = "<Publish>" , "as" , alias , variable , "." ;
+publish_statement = "Publish" , "as" , alias , variable , "." ;
 
 (* Guarded statement - ARO statement with conditional suffix *)
 guarded_statement = aro_statement_base , "when" , condition , "." ;
@@ -244,29 +244,29 @@ program = feature_set
         = "(" , "Application-Start" , ":" , "Test" , ")" , "{" , statement , "}"
         = "(" , "Application-Start" , ":" , "Test" , ")" , "{" , aro_statement , "}"
         = "(" , "Application-Start" , ":" , "Test" , ")" , "{" ,
-            "<Return>" , "an" , "<OK: status>" , "for" , "the" , "<startup>" , "." ,
+            "Return" , "an" , "<OK: status>" , "for" , "the" , "<startup>" , "." ,
           "}"
 ```
 
 ### ARO Statement Parse
 
 ```
-"<Extract> the <user-id> from the <request: parameters>."
+"Extract the <user-id> from the <request: parameters>."
 
 = aro_statement
 = action , article , result , preposition , article , object , "."
-= "<Extract>" , "the" , "<user-id>" , "from" , "the" , "<request: parameters>" , "."
+= "Extract" , "the" , "<user-id>" , "from" , "the" , "<request: parameters>" , "."
 ```
 
 ### Guarded Statement Parse
 
 ```
-"<Return> a <NotFound: status> for the <user> when <user> is empty."
+"Return a <NotFound: status> for the <user> when <user> is empty."
 
 = guarded_statement
 = aro_statement_base , "when" , condition , "."
 = action , result , preposition , object , "when" , existence_check , "."
-= "<Return>" , "a" , "<NotFound: status>" , "for" , "the" , "<user>" , "when" , "<user>" , "is empty" , "."
+= "Return" , "a" , "<NotFound: status>" , "for" , "the" , "<user>" , "when" , "<user>" , "is empty" , "."
 ```
 
 ## Precedence

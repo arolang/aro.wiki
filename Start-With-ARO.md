@@ -12,7 +12,7 @@ ARO (Action-Result-Object) is a domain-specific language for building business a
 - **Contract-First**: Your API is defined in an `openapi.yaml` file before any code
 - **Feature Sets**: Business logic is organized into named feature sets
 - **Event-Driven**: Feature sets are triggered by events (HTTP requests, custom events, etc.)
-- **Natural Syntax**: Code reads like English: `<Action> the <Result> for the <Object>`
+- **Natural Syntax**: Code reads like English: `Action the <result> for the <object>`
 
 ---
 
@@ -85,26 +85,26 @@ Every ARO application needs exactly ONE `Application-Start` feature set. This is
 
 (Application-Start: Hello World API) {
     (* Log a startup message *)
-    <Log> "Hello World API starting..." to the <console>.
+    Log "Hello World API starting..." to the <console>.
 
     (* Start the HTTP server on port 8000 *)
-    <Start> the <http-server> on <port> with 8000.
+    Start the <http-server> on <port> with 8000.
 
     (* Log ready message *)
-    <Log> "Server running at http://localhost:8000" to the <console>.
+    Log "Server running at http://localhost:8000" to the <console>.
 
     (* Keep the application running to process HTTP requests *)
-    <Keepalive> the <application> for the <events>.
+    Keepalive the <application> for the <events>.
 
     (* Return OK to indicate successful startup *)
-    <Return> an <OK: status> for the <startup>.
+    Return an <OK: status> for the <startup>.
 }
 
 (* Optional: Handle graceful shutdown *)
 (Application-End: Success) {
-    <Log> "Shutting down..." to the <console>.
-    <Stop> the <http-server> for the <application>.
-    <Return> an <OK: status> for the <shutdown>.
+    Log "Shutting down..." to the <console>.
+    Stop the <http-server> for the <application>.
+    Return an <OK: status> for the <shutdown>.
 }
 ```
 
@@ -114,7 +114,7 @@ Every ARO application needs exactly ONE `Application-Start` feature set. This is
 |---------|---------|
 | `(* ... *)` | Comment |
 | `(Name: Activity) { }` | Feature set definition |
-| `<Action>` | The verb (what to do) |
+| `Verb` | The action verb (what to do) |
 | `<result: qualifier>` | The result with optional qualifier |
 | `for the <object>` | The target of the action |
 | `with "value"` | Additional data |
@@ -131,10 +131,10 @@ The request handler is a feature set whose name **matches** the `operationId` fr
 
 (sayHello: Hello API) {
     (* Create the greeting message *)
-    <Create> the <greeting> with "Hello World".
+    Create the <greeting> with "Hello World".
 
     (* Return an OK response with the greeting *)
-    <Return> an <OK: status> with <greeting>.
+    Return an <OK: status> with <greeting>.
 }
 ```
 
@@ -249,7 +249,7 @@ This creates a native executable in your application directory.
 | **operationId** | Links HTTP endpoints to ARO feature sets |
 | **Application-Start** | Required entry point; exactly one per application |
 | **Feature Set** | Named block of business logic |
-| **Action Statements** | `<Action> the <Result> for the <Object>` |
+| **Action Statements** | `Verb the <result> for the <object>` |
 
 ---
 
@@ -257,15 +257,15 @@ This creates a native executable in your application directory.
 
 | Action | Role | Example |
 |--------|------|---------|
-| `<Extract>` | Request | Get data from request/context |
-| `<Create>` | Own | Create new data |
-| `<Compute>` | Own | Calculate/transform data |
-| `<Validate>` | Own | Check data validity |
-| `<Store>` | Export | Save to repository |
-| `<Return>` | Response | Send response |
-| `<Log>` | Export | Write to console/log |
-| `<Start>` | Export | Start a service |
-| `<Stop>` | Export | Stop a service |
+| `Extract` | Request | Get data from request/context |
+| `Create` | Own | Create new data |
+| `Compute` | Own | Calculate/transform data |
+| `Validate` | Own | Check data validity |
+| `Store` | Export | Save to repository |
+| `Return` | Response | Send response |
+| `Log` | Export | Write to console/log |
+| `Start` | Export | Start a service |
+| `Stop` | Export | Stop a service |
 
 ---
 
@@ -273,13 +273,13 @@ This creates a native executable in your application directory.
 
 1. **Add more endpoints**: Define new paths in `openapi.yaml` with unique `operationId` values, then create matching feature sets
 
-2. **Accept parameters**: Use path parameters (`/users/{id}`) and access them via `<Extract> the <id> from the <pathParameters: id>`
+2. **Accept parameters**: Use path parameters (`/users/{id}`) and access them via `Extract the <id> from the <pathParameters: id>`
 
-3. **Handle request bodies**: For POST/PUT endpoints, use `<Extract> the <data> from the <request: body>`
+3. **Handle request bodies**: For POST/PUT endpoints, use `Extract the <data> from the <request: body>`
 
-4. **Add validation**: Use `<Validate>` actions to check input data
+4. **Add validation**: Use `Validate` actions to check input data
 
-5. **Connect to storage**: Use `<Store>` and `<Retrieve>` with repositories
+5. **Connect to storage**: Use `Store` and `Retrieve` with repositories
 
 ---
 

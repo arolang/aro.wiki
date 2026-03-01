@@ -15,7 +15,7 @@ ARO is designed for how project managers think about software: describe what sho
 Error messages expose everything: variable names, values, conditions, and internal state. For example:
 
 ```aro
-<Retrieve> the <user> from the <user-repository> where password = <password>.
+Retrieve the <user> from the <user-repository> where password = <password>.
 ```
 
 If this fails, the error message will be:
@@ -34,9 +34,9 @@ In ARO, you only write the successful case:
 
 ```aro
 (Get User: User API) {
-    <Extract> the <id> from the <pathParameters: id>.
-    <Retrieve> the <user> from the <user-repository> where id = <id>.
-    <Return> an <OK: status> with <user>.
+    Extract the <id> from the <pathParameters: id>.
+    Retrieve the <user> from the <user-repository> where id = <id>.
+    Return an <OK: status> with <user>.
 }
 ```
 
@@ -51,9 +51,9 @@ When any step fails, the runtime generates an error message from the statement:
 
 | Statement | Generated Error |
 |-----------|-----------------|
-| `<Extract> the <id> from the <pathParameters: id>.` | `Cannot extract the id from the pathParameters: id.` |
-| `<Retrieve> the <user> from the <user-repository> where id = <id>.` | `Cannot retrieve the user from the user-repository where id = 530.` |
-| `<Validate> the <email> for the <format>.` | `Cannot validate the email for the format.` |
+| `Extract the <id> from the <pathParameters: id>.` | `Cannot extract the id from the pathParameters: id.` |
+| `Retrieve the <user> from the <user-repository> where id = <id>.` | `Cannot retrieve the user from the user-repository where id = 530.` |
+| `Validate the <email> for the <format>.` | `Cannot validate the email for the format.` |
 
 The runtime substitutes resolved variable values into the error message.
 
@@ -62,7 +62,7 @@ The runtime substitutes resolved variable values into the error message.
 When a statement includes conditions, they appear in the error:
 
 ```aro
-<Retrieve> the <order> from the <order-repository> where userId = <userId> and status = "pending".
+Retrieve the <order> from the <order-repository> where userId = <userId> and status = "pending".
 ```
 
 Error:
@@ -76,7 +76,7 @@ This design has a profound implication: **your code is your documentation**.
 
 When you read an ARO statement:
 ```aro
-<Retrieve> the <user> from the <user-repository> where id = <id>.
+Retrieve the <user> from the <user-repository> where id = <id>.
 ```
 
 You know exactly what the error message will be. There's no separate error handling code to maintain, no error message strings to keep in sync.
@@ -89,9 +89,9 @@ The runtime automatically maps errors to appropriate HTTP responses:
 
 | Error Source | HTTP Status | Response Body |
 |--------------|-------------|---------------|
-| `<Extract>` failures | 400 Bad Request | `{ "error": "Cannot extract..." }` |
-| `<Retrieve>` failures | 404 Not Found | `{ "error": "Cannot retrieve..." }` |
-| `<Validate>` failures | 422 Unprocessable | `{ "error": "Cannot validate..." }` |
+| `Extract` failures | 400 Bad Request | `{ "error": "Cannot extract..." }` |
+| `Retrieve` failures | 404 Not Found | `{ "error": "Cannot retrieve..." }` |
+| `Validate` failures | 422 Unprocessable | `{ "error": "Cannot validate..." }` |
 | System failures | 500 Internal Error | `{ "error": "Cannot..." }` |
 
 ## Examples
@@ -100,12 +100,12 @@ The runtime automatically maps errors to appropriate HTTP responses:
 
 ```aro
 (Register User: User API) {
-    <Extract> the <data> from the <request: body>.
-    <Validate> the <data: email> for the <email-format>.
-    <Validate> the <data: password> for the <password-strength>.
-    <Create> the <user> with <data>.
-    <Store> the <user> in the <user-repository>.
-    <Return> a <Created: status> with <user>.
+    Extract the <data> from the <request: body>.
+    Validate the <data: email> for the <email-format>.
+    Validate the <data: password> for the <password-strength>.
+    Create the <user> with <data>.
+    Store the <user> in the <user-repository>.
+    Return a <Created: status> with <user>.
 }
 ```
 
@@ -120,11 +120,11 @@ Possible errors:
 
 ```aro
 (Process Payment: Checkout) {
-    <Retrieve> the <order> from the <order-repository> where id = <orderId>.
-    <Retrieve> the <paymentMethod> from the <payment-repository> where userId = <userId>.
-    <Charge> the <amount> to the <paymentMethod>.
-    <Update> the <order: status> to "paid".
-    <Return> an <OK: status> with <receipt>.
+    Retrieve the <order> from the <order-repository> where id = <orderId>.
+    Retrieve the <paymentMethod> from the <payment-repository> where userId = <userId>.
+    Charge the <amount> to the <paymentMethod>.
+    Update the <order: status> to "paid".
+    Return an <OK: status> with <receipt>.
 }
 ```
 
@@ -157,16 +157,16 @@ When something fails, the error tells you exactly what line failed and with what
 
 ## Explicit Error Handling (Optional)
 
-For custom behavior, ARO provides the `<Throw>` action:
+For custom behavior, ARO provides the `Throw` action:
 
 ```aro
 (Delete User: User API) {
-    <Retrieve> the <user> from the <user-repository> where id = <id>.
+    Retrieve the <user> from the <user-repository> where id = <id>.
 
-    <Throw> a <Forbidden: error> for the <admin-deletion> when <user: role> is "admin".
+    Throw a <Forbidden: error> for the <admin-deletion> when <user: role> is "admin".
 
-    <Delete> the <user> from the <user-repository>.
-    <Return> an <OK: status>.
+    Delete the <user> from the <user-repository>.
+    Return an <OK: status>.
 }
 ```
 
@@ -193,6 +193,6 @@ These are implementation concerns. If you need them, handle them in the runtime/
 | Automatic errors | Runtime generates from code |
 | Values exposed | Debugging over security |
 | HTTP mapping | Automatic status codes |
-| Optional throw | `<Throw>` for custom errors |
+| Optional throw | `Throw` for custom errors |
 
 The line of code says exactly what you see in your logs. That is how you wrote it.

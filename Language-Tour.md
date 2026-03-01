@@ -8,8 +8,8 @@ Tradition suggests that the first program in a new language should print "Hello,
 
 ```aro
 (Application-Start: Hello World) {
-    <Log> "Hello, World!" to the <console>.
-    <Return> an <OK: status> for the <startup>.
+    Log "Hello, World!" to the <console>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -21,11 +21,11 @@ The fundamental unit of organization in ARO is the **feature set**. A feature se
 
 ```aro
 (Calculate Order Total: Order Processing) {
-    <Extract> the <items> from the <order: lineItems>.
-    <Compute> the <subtotal> for the <items>.
-    <Compute> the <tax> for the <subtotal>.
-    <Compute> the <total> from the <subtotal> with <tax>.
-    <Return> an <OK: status> with <total>.
+    Extract the <items> from the <order: lineItems>.
+    Compute the <subtotal> for the <items>.
+    Compute the <tax> for the <subtotal>.
+    Compute the <total> from the <subtotal> with <tax>.
+    Return an <OK: status> with <total>.
 }
 ```
 
@@ -45,10 +45,10 @@ ARO statements follow the **Action-Result-Object** pattern:
 For example:
 
 ```aro
-<Extract> the <user-id> from the <pathParameters: id>.
-<Retrieve> the <user> from the <user-repository>.
-<Create> the <response> with <user>.
-<Return> an <OK: status> with <response>.
+Extract the <user-id> from the <pathParameters: id>.
+Retrieve the <user> from the <user-repository>.
+Create the <response> with <user>.
+Return an <OK: status> with <response>.
 ```
 
 Each statement:
@@ -77,39 +77,39 @@ ARO actions are categorized by their semantic role:
 Bring data from external sources into your feature set:
 
 ```aro
-<Extract> the <data> from the <request: body>.
-<Retrieve> the <user> from the <user-repository>.
-<Request> the <weather> from the <weather-api>.
-<Parse> the <config> from the <json-string>.
+Extract the <data> from the <request: body>.
+Retrieve the <user> from the <user-repository>.
+Request the <weather> from the <weather-api>.
+Parse the <config> from the <json-string>.
 ```
 
 ### OWN Actions
 Create or transform data within your feature set:
 
 ```aro
-<Create> the <user> with <user-data>.
-<Compute> the <total> for the <items>.
-<Transform> the <dto> from the <entity>.
-<Validate> the <input> for the <schema>.
+Create the <user> with <user-data>.
+Compute the <total> for the <items>.
+Transform the <dto> from the <entity>.
+Validate the <input> for the <schema>.
 ```
 
 ### RESPONSE Actions
 Send results back from your feature set:
 
 ```aro
-<Return> an <OK: status> with <data>.
-<Return> a <NotFound: status> for the <missing: user>.
-<Throw> an <ValidationError> for the <invalid: input>.
+Return an <OK: status> with <data>.
+Return a <NotFound: status> for the <missing: user>.
+Throw an <ValidationError> for the <invalid: input>.
 ```
 
 ### EXPORT Actions
 Publish data or send to external systems:
 
 ```aro
-<Store> the <user> into the <user-repository>.
-<Publish> as <current-user> <user>.
-<Log> <message> to the <console>.
-<Send> the <email> to the <user: email>.
+Store the <user> into the <user-repository>.
+Publish as <current-user> <user>.
+Log <message> to the <console>.
+Send the <email> to the <user: email>.
 ```
 
 ## Prepositions
@@ -118,12 +118,12 @@ Different prepositions convey different relationships:
 
 | Preposition | Meaning | Example |
 |-------------|---------|---------|
-| `from` | Source of data | `<Extract> the <id> from the <request>` |
-| `for` | Purpose/target | `<Compute> the <hash> for the <password>` |
-| `with` | Additional data | `<Create> the <user> with <data>` |
-| `into` | Storage destination | `<Store> the <user> into the <repository>` |
-| `to` | Recipient | `<Send> the <message> to the <user>` |
-| `against` | Comparison target | `<Compare> the <hash> against the <stored-hash>` |
+| `from` | Source of data | `Extract the <id> from the <request>` |
+| `for` | Purpose/target | `Compute the <hash> for the <password>` |
+| `with` | Additional data | `Create the <user> with <data>` |
+| `into` | Storage destination | `Store the <user> into the <repository>` |
+| `to` | Recipient | `Send the <message> to the <user>` |
+| `against` | Comparison target | `Compare the <hash> against the <stored-hash>` |
 
 ## Application Lifecycle
 
@@ -135,12 +135,12 @@ The entry point - exactly one per application:
 
 ```aro
 (Application-Start: My Application) {
-    <Log> "Starting..." to the <console>.
+    Log "Starting..." to the <console>.
 
     (* Keep the application running to process events *)
-    <Keepalive> the <application> for the <events>.
+    Keepalive the <application> for the <events>.
 
-    <Return> an <OK: status> for the <startup>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -151,15 +151,15 @@ Optional exit handlers for cleanup:
 ```aro
 (* Called on graceful shutdown *)
 (Application-End: Success) {
-    <Log> "Shutting down..." to the <console>.
-    <Return> an <OK: status> for the <shutdown>.
+    Log "Shutting down..." to the <console>.
+    Return an <OK: status> for the <shutdown>.
 }
 
 (* Called on error/crash *)
 (Application-End: Error) {
-    <Extract> the <error> from the <shutdown: error>.
-    <Log> <error> to the <console>.
-    <Return> an <OK: status> for the <error-handling>.
+    Extract the <error> from the <shutdown: error>.
+    Log <error> to the <console>.
+    Return an <OK: status> for the <error-handling>.
 }
 ```
 
@@ -194,21 +194,21 @@ paths:
 (* Feature sets are named after operationId values *)
 
 (listUsers: User API) {
-    <Retrieve> the <users> from the <user-repository>.
-    <Return> an <OK: status> with <users>.
+    Retrieve the <users> from the <user-repository>.
+    Return an <OK: status> with <users>.
 }
 
 (getUser: User API) {
-    <Extract> the <user-id> from the <pathParameters: id>.
-    <Retrieve> the <user> from the <user-repository> where id = <user-id>.
-    <Return> an <OK: status> with <user>.
+    Extract the <user-id> from the <pathParameters: id>.
+    Retrieve the <user> from the <user-repository> where id = <user-id>.
+    Return an <OK: status> with <user>.
 }
 
 (createUser: User API) {
-    <Extract> the <user-data> from the <request: body>.
-    <Create> the <user> with <user-data>.
-    <Store> the <user> into the <user-repository>.
-    <Return> a <Created: status> with <user>.
+    Extract the <user-data> from the <request: body>.
+    Create the <user> with <user-data>.
+    Store the <user> into the <user-repository>.
+    Return a <Created: status> with <user>.
 }
 ```
 
@@ -218,11 +218,11 @@ React to file system changes:
 
 ```aro
 (Process Upload: FileCreated Handler) {
-    <Extract> the <path> from the <event: path>.
-    <Read> the <content> from the <file: path>.
-    <Transform> the <processed> from the <content>.
-    <Store> the <processed> into the <processed-repository>.
-    <Return> an <OK: status> for the <processing>.
+    Extract the <path> from the <event: path>.
+    Read the <content> from the <file: path>.
+    Transform the <processed> from the <content>.
+    Store the <processed> into the <processed-repository>.
+    Return an <OK: status> for the <processing>.
 }
 ```
 
@@ -232,16 +232,16 @@ Handle TCP connections:
 
 ```aro
 (Handle Client Connected: ClientConnected Handler) {
-    <Extract> the <client-id> from the <event: connectionId>.
-    <Log> <client-id> to the <console>.
-    <Return> an <OK: status> for the <connection>.
+    Extract the <client-id> from the <event: connectionId>.
+    Log <client-id> to the <console>.
+    Return an <OK: status> for the <connection>.
 }
 
 (Echo Data: DataReceived Handler) {
-    <Extract> the <data> from the <event: data>.
-    <Extract> the <client> from the <event: connection>.
-    <Send> the <data> to the <client>.
-    <Return> an <OK: status> for the <echo>.
+    Extract the <data> from the <event: data>.
+    Extract the <client> from the <event: connection>.
+    Send the <data> to the <client>.
+    Return an <OK: status> for the <echo>.
 }
 ```
 
@@ -255,13 +255,13 @@ A statement executes only if its `when` condition is true:
 
 ```aro
 (* Only send notification when user has email *)
-<Send> the <notification> to the <user: email> when <user: email> exists.
+Send the <notification> to the <user: email> when <user: email> exists.
 
 (* Log admin access *)
-<Log> <admin-access> to the <audit> when <user: role> = "admin".
+Log <admin-access> to the <audit> when <user: role> = "admin".
 
 (* Return error when validation fails *)
-<Return> a <BadRequest: status> for the <request> when <user-id> is empty.
+Return a <BadRequest: status> for the <request> when <user-id> is empty.
 ```
 
 ### Match Expressions
@@ -271,17 +271,17 @@ For multi-way branching, use `match/case/otherwise`:
 ```aro
 match <user: status> {
     case "active" {
-        <Return> an <OK: status> with <user>.
+        Return an <OK: status> with <user>.
     }
     case "pending" {
-        <Send> the <verification-email> to the <user: email>.
-        <Return> a <PendingVerification: status> for the <request>.
+        Send the <verification-email> to the <user: email>.
+        Return a <PendingVerification: status> for the <request>.
     }
     case "locked" {
-        <Return> an <AccountLocked: error> for the <request>.
+        Return an <AccountLocked: error> for the <request>.
     }
     otherwise {
-        <Return> an <InvalidStatus: error> for the <request>.
+        Return an <InvalidStatus: error> for the <request>.
     }
 }
 ```
@@ -306,9 +306,9 @@ All feature sets are automatically visible to each other. Published variables ar
 **users.aro:**
 ```aro
 (Load Default User: Initialization) {
-    <Retrieve> the <admin> from the <user-repository> where role = "admin".
-    <Publish> as <system-admin> <admin>.
-    <Return> an <OK: status> for the <loading>.
+    Retrieve the <admin> from the <user-repository> where role = "admin".
+    Publish as <system-admin> <admin>.
+    Return an <OK: status> for the <loading>.
 }
 ```
 
@@ -316,9 +316,9 @@ All feature sets are automatically visible to each other. Published variables ar
 ```aro
 (Send Admin Alert: CriticalError Handler) {
     (* Access published variable from users.aro *)
-    <Extract> the <admin-email> from the <system-admin: email>.
-    <Send> the <alert> to the <admin-email>.
-    <Return> an <OK: status> for the <alert>.
+    Extract the <admin-email> from the <system-admin: email>.
+    Send the <alert> to the <admin-email>.
+    Return an <OK: status> for the <alert>.
 }
 ```
 
@@ -362,14 +362,14 @@ paths:
 
 ```aro
 (Application-Start: Product API) {
-    <Log> "Product API starting..." to the <console>.
-    <Keepalive> the <application> for the <events>.
-    <Return> an <OK: status> for the <startup>.
+    Log "Product API starting..." to the <console>.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
 }
 
 (Application-End: Success) {
-    <Log> "Shutting down..." to the <console>.
-    <Return> an <OK: status> for the <shutdown>.
+    Log "Shutting down..." to the <console>.
+    Return an <OK: status> for the <shutdown>.
 }
 ```
 
@@ -377,37 +377,37 @@ paths:
 
 ```aro
 (listProducts: Product API) {
-    <Retrieve> the <products> from the <product-repository>.
-    <Return> an <OK: status> with <products>.
+    Retrieve the <products> from the <product-repository>.
+    Return an <OK: status> with <products>.
 }
 
 (createProduct: Product API) {
-    <Extract> the <product-data> from the <request: body>.
-    <Validate> the <product-data> for the <product-schema>.
-    <Create> the <product> with <product-data>.
-    <Store> the <product> into the <product-repository>.
-    <Return> a <Created: status> with <product>.
+    Extract the <product-data> from the <request: body>.
+    Validate the <product-data> for the <product-schema>.
+    Create the <product> with <product-data>.
+    Store the <product> into the <product-repository>.
+    Return a <Created: status> with <product>.
 }
 
 (getProduct: Product API) {
-    <Extract> the <product-id> from the <pathParameters: id>.
-    <Retrieve> the <product> from the <product-repository> where id = <product-id>.
-    <Return> an <OK: status> with <product>.
+    Extract the <product-id> from the <pathParameters: id>.
+    Retrieve the <product> from the <product-repository> where id = <product-id>.
+    Return an <OK: status> with <product>.
 }
 
 (updateProduct: Product API) {
-    <Extract> the <product-id> from the <pathParameters: id>.
-    <Extract> the <updates> from the <request: body>.
-    <Retrieve> the <product> from the <product-repository> where id = <product-id>.
-    <Transform> the <updated> from the <product> with <updates>.
-    <Store> the <updated> into the <product-repository>.
-    <Return> an <OK: status> with <updated>.
+    Extract the <product-id> from the <pathParameters: id>.
+    Extract the <updates> from the <request: body>.
+    Retrieve the <product> from the <product-repository> where id = <product-id>.
+    Transform the <updated> from the <product> with <updates>.
+    Store the <updated> into the <product-repository>.
+    Return an <OK: status> with <updated>.
 }
 
 (deleteProduct: Product API) {
-    <Extract> the <product-id> from the <pathParameters: id>.
-    <Delete> the <product> from the <product-repository> where id = <product-id>.
-    <Return> a <NoContent: status> for the <deletion>.
+    Extract the <product-id> from the <pathParameters: id>.
+    Delete the <product> from the <product-repository> where id = <product-id>.
+    Return a <NoContent: status> for the <deletion>.
 }
 ```
 
@@ -417,9 +417,9 @@ Make outgoing HTTP requests:
 
 ```aro
 (Fetch Weather: External API) {
-    <Extract> the <city> from the <queryParameters: city>.
-    <Request> the <weather-data> from "https://api.weather.com/v1/weather?city=${city}".
-    <Return> an <OK: status> with <weather-data>.
+    Extract the <city> from the <queryParameters: city>.
+    Request the <weather-data> from "https://api.weather.com/v1/weather?city=${city}".
+    Return an <OK: status> with <weather-data>.
 }
 ```
 
@@ -429,15 +429,15 @@ Read and write files:
 
 ```aro
 (* Reading files *)
-<Read> the <content> from the <file: "./config.json">.
-<Read> the <config: JSON> from the <file: "./settings.json">.
+Read the <content> from the <file: "./config.json">.
+Read the <config: JSON> from the <file: "./settings.json">.
 
 (* Writing files *)
-<Write> the <data> to the <file: "./output.txt">.
-<Store> the <log-entry> into the <file: "./logs/app.log">.
+Write the <data> to the <file: "./output.txt">.
+Store the <log-entry> into the <file: "./logs/app.log">.
 
 (* Watching directories *)
-<Watch> the <directory: "./uploads"> as <file-monitor>.
+Watch the <directory: "./uploads"> as <file-monitor>.
 ```
 
 ## Comments
@@ -454,12 +454,12 @@ ARO uses block comments:
 
 (Calculate Total: Order Processing) {
     (* Extract line items from the order *)
-    <Extract> the <items> from the <order: lineItems>.
+    Extract the <items> from the <order: lineItems>.
 
     (* Calculate the sum *)
-    <Compute> the <total> for the <items>.
+    Compute the <total> for the <items>.
 
-    <Return> an <OK: status> with <total>.
+    Return an <OK: status> with <total>.
 }
 ```
 
@@ -468,12 +468,12 @@ ARO uses block comments:
 ARO maps return statuses to HTTP status codes:
 
 ```aro
-<Return> an <OK: status> with <data>.           (* 200 OK *)
-<Return> a <Created: status> with <resource>.   (* 201 Created *)
-<Return> a <NoContent: status> for <deletion>.  (* 204 No Content *)
-<Return> a <BadRequest: status> for <error>.    (* 400 Bad Request *)
-<Return> a <NotFound: status> for <missing>.    (* 404 Not Found *)
-<Return> a <Forbidden: status> for <denied>.    (* 403 Forbidden *)
+Return an <OK: status> with <data>.           (* 200 OK *)
+Return a <Created: status> with <resource>.   (* 201 Created *)
+Return a <NoContent: status> for <deletion>.  (* 204 No Content *)
+Return a <BadRequest: status> for <error>.    (* 400 Bad Request *)
+Return a <NotFound: status> for <missing>.    (* 404 Not Found *)
+Return a <Forbidden: status> for <denied>.    (* 403 Forbidden *)
 ```
 
 ## Complete Example
@@ -501,55 +501,55 @@ paths:
 ### main.aro
 ```aro
 (Application-Start: Task Manager) {
-    <Log> "Starting Task Manager..." to the <console>.
-    <Log> "Task Manager running on port 8080" to the <console>.
-    <Keepalive> the <application> for the <events>.
-    <Return> an <OK: status> for the <startup>.
+    Log "Starting Task Manager..." to the <console>.
+    Log "Task Manager running on port 8080" to the <console>.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
 }
 
 (Application-End: Success) {
-    <Log> "Shutting down..." to the <console>.
-    <Return> an <OK: status> for the <shutdown>.
+    Log "Shutting down..." to the <console>.
+    Return an <OK: status> for the <shutdown>.
 }
 ```
 
 ### tasks.aro
 ```aro
 (listTasks: Task API) {
-    <Retrieve> the <tasks> from the <task-repository>.
-    <Return> an <OK: status> with <tasks>.
+    Retrieve the <tasks> from the <task-repository>.
+    Return an <OK: status> with <tasks>.
 }
 
 (createTask: Task API) {
-    <Extract> the <task-data> from the <request: body>.
-    <Create> the <task> with <task-data>.
-    <Store> the <task> into the <task-repository>.
-    <Return> a <Created: status> with <task>.
+    Extract the <task-data> from the <request: body>.
+    Create the <task> with <task-data>.
+    Store the <task> into the <task-repository>.
+    Return a <Created: status> with <task>.
 }
 
 (completeTask: Task API) {
-    <Extract> the <task-id> from the <pathParameters: id>.
-    <Retrieve> the <task> from the <task-repository> where id = <task-id>.
-    <Transform> the <completed-task> from the <task> with { completed: true }.
-    <Store> the <completed-task> into the <task-repository>.
-    <Return> an <OK: status> with <completed-task>.
+    Extract the <task-id> from the <pathParameters: id>.
+    Retrieve the <task> from the <task-repository> where id = <task-id>.
+    Transform the <completed-task> from the <task> with { completed: true }.
+    Store the <completed-task> into the <task-repository>.
+    Return an <OK: status> with <completed-task>.
 }
 ```
 
 ### notifications.aro
 ```aro
 (Log New Task: TaskCreated Handler) {
-    <Extract> the <task> from the <event: task>.
-    <Extract> the <title> from the <task: title>.
-    <Log> "New task: ${title}" to the <console>.
-    <Return> an <OK: status> for the <notification>.
+    Extract the <task> from the <event: task>.
+    Extract the <title> from the <task: title>.
+    Log "New task: ${title}" to the <console>.
+    Return an <OK: status> for the <notification>.
 }
 
 (Log Completed Task: TaskCompleted Handler) {
-    <Extract> the <task> from the <event: task>.
-    <Extract> the <title> from the <task: title>.
-    <Log> "Completed: ${title}" to the <console>.
-    <Return> an <OK: status> for the <notification>.
+    Extract the <task> from the <event: task>.
+    Extract the <title> from the <task: title>.
+    Log "Completed: ${title}" to the <console>.
+    Return an <OK: status> for the <notification>.
 }
 ```
 

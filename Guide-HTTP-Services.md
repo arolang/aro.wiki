@@ -63,33 +63,33 @@ Feature sets must be named after the `operationId` from your OpenAPI contract:
 (* Feature set name = operationId from openapi.yaml *)
 
 (listUsers: User API) {
-    <Retrieve> the <users> from the <user-repository>.
-    <Return> an <OK: status> with <users>.
+    Retrieve the <users> from the <user-repository>.
+    Return an <OK: status> with <users>.
 }
 
 (createUser: User API) {
-    <Extract> the <data> from the <request: body>.
-    <Create> the <user> with <data>.
-    <Store> the <user> into the <user-repository>.
-    <Return> a <Created: status> with <user>.
+    Extract the <data> from the <request: body>.
+    Create the <user> with <data>.
+    Store the <user> into the <user-repository>.
+    Return a <Created: status> with <user>.
 }
 
 (getUser: User API) {
-    <Extract> the <id> from the <pathParameters: id>.
-    <Retrieve> the <user> from the <user-repository> where id = <id>.
-    <Return> an <OK: status> with <user>.
+    Extract the <id> from the <pathParameters: id>.
+    Retrieve the <user> from the <user-repository> where id = <id>.
+    Return an <OK: status> with <user>.
 }
 ```
 
 ## Application Entry Point
 
-The HTTP server starts automatically. Use `<Keepalive>` to keep the application running:
+The HTTP server starts automatically. Use `Keepalive` to keep the application running:
 
 ```aro
 (Application-Start: User API) {
-    <Log> "User API starting..." to the <console>.
-    <Keepalive> the <application> for the <events>.
-    <Return> an <OK: status> for the <startup>.
+    Log "User API starting..." to the <console>.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -98,51 +98,51 @@ The HTTP server starts automatically. Use `<Keepalive>` to keep the application 
 ### Path Parameters
 
 ```aro
-<Extract> the <user-id> from the <pathParameters: id>.
+Extract the <user-id> from the <pathParameters: id>.
 ```
 
 ### Query Parameters
 
 ```aro
-<Extract> the <page> from the <queryParameters: page>.
+Extract the <page> from the <queryParameters: page>.
 ```
 
 ### Request Body
 
 ```aro
-<Extract> the <data> from the <request: body>.
+Extract the <data> from the <request: body>.
 ```
 
 ### Request Headers
 
 ```aro
-<Extract> the <auth-token> from the <request: headers.Authorization>.
+Extract the <auth-token> from the <request: headers.Authorization>.
 ```
 
 ## Response Status Codes
 
 ```aro
 (* 2xx Success *)
-<Return> an <OK: status> with <data>.           (* 200 *)
-<Return> a <Created: status> with <resource>.   (* 201 *)
-<Return> a <NoContent: status> for <deletion>.  (* 204 *)
+Return an <OK: status> with <data>.           (* 200 *)
+Return a <Created: status> with <resource>.   (* 201 *)
+Return a <NoContent: status> for <deletion>.  (* 204 *)
 
 (* 4xx Client Errors *)
-<Return> a <BadRequest: status> with <errors>.       (* 400 *)
-<Return> an <Unauthorized: status> for <auth>.       (* 401 *)
-<Return> a <Forbidden: status> for <access>.         (* 403 *)
-<Return> a <NotFound: status> for <missing>.         (* 404 *)
+Return a <BadRequest: status> with <errors>.       (* 400 *)
+Return an <Unauthorized: status> for <auth>.       (* 401 *)
+Return a <Forbidden: status> for <access>.         (* 403 *)
+Return a <NotFound: status> for <missing>.         (* 404 *)
 
 (* 5xx Server Errors *)
-<Return> an <InternalError: status> for <error>.     (* 500 *)
+Return an <InternalError: status> for <error>.     (* 500 *)
 ```
 
 ## HTTP Client
 
-For making outgoing HTTP requests, use the `<Request>` action:
+For making outgoing HTTP requests, use the `Request` action:
 
 ```aro
-<Request> the <data> from "https://api.example.com/resource".
+Request the <data> from "https://api.example.com/resource".
 ```
 
 For more details on HTTP client functionality including configuration objects, headers, and POST/PUT requests, see [HTTP Client](Guide-HTTP-Client).

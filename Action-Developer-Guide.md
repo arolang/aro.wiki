@@ -1,6 +1,6 @@
 # Action Developer Guide
 
-This guide explains how to extend ARO with custom actions. Actions are the fundamental building blocks that implement ARO verbs like `<Extract>`, `<Create>`, `<Return>`, etc.
+This guide explains how to extend ARO with custom actions. Actions are the fundamental building blocks that implement ARO verbs like `Extract`, `Create`, `Return`, etc.
 
 ## Table of Contents
 
@@ -22,14 +22,14 @@ This guide explains how to extend ARO with custom actions. Actions are the funda
 In ARO, every statement follows the Action-Result-Object pattern:
 
 ```aro
-<Verb> the <result> from/to/with/for the <object>.
+Verb the <result> from/to/with/for the <object>.
 ```
 
 For example:
 ```aro
-<Extract> the <user-id> from the <request: parameters>.
-<Create> the <user> with <user-data>.
-<Return> an <OK: status> with <response>.
+Extract the <user-id> from the <request: parameters>.
+Create the <user> with <user-data>.
+Return an <OK: status> with <response>.
 ```
 
 Each verb maps to an action implementation that:
@@ -309,13 +309,13 @@ ActionRegistry.shared.register(EmailAction.self)
 
 ```aro
 (Send Welcome Email: User Onboarding) {
-    <Create> the <email-content> with {
+    Create the <email-content> with {
         subject: "Welcome to our platform!",
         body: "Thanks for signing up..."
     }.
-    <Extract> the <user-email> from the <user: email>.
-    <Email> the <email-content> to the <user-email>.
-    <Return> an <OK: status> for the <email>.
+    Extract the <user-email> from the <user: email>.
+    Email the <email-content> to the <user-email>.
+    Return an <OK: status> for the <email>.
 }
 ```
 
@@ -407,7 +407,7 @@ public func execute(...) async throws -> any Sendable {
 ///
 /// Usage in ARO:
 /// ```aro
-/// <Email> the <content> to the <recipient>.
+/// Email the <content> to the <recipient>.
 /// ```
 ///
 /// Requirements:
@@ -456,7 +456,7 @@ public struct ParseJSONAction: ActionImplementation {
 
 Usage:
 ```aro
-<Parse> the <config> from the <json-string>.
+Parse the <config> from the <json-string>.
 ```
 
 ### Example 2: External API Action
@@ -502,7 +502,7 @@ public struct WeatherAction: ActionImplementation {
 
 Usage:
 ```aro
-<Weather> the <forecast> for the <city>.
+Weather the <forecast> for the <city>.
 ```
 
 ### Example 3: Repository Action
@@ -543,7 +543,7 @@ public struct FindAction: ActionImplementation {
 
 Usage:
 ```aro
-<Find> the <users> from the <user-repository> where status = "active".
+Find the <users> from the <user-repository> where status = "active".
 ```
 
 ---
@@ -633,9 +633,9 @@ func testEmailActionIntegration() async throws {
     // Execute feature set that uses email action
     let program = try compile("""
         (Send Test Email: Test) {
-            <Create> the <content> with { subject: "Test", body: "Hello" }.
-            <Email> the <content> to "test@example.com".
-            <Return> an <OK: status> for the <email>.
+            Create the <content> with { subject: "Test", body: "Hello" }.
+            Email the <content> to "test@example.com".
+            Return an <OK: status> for the <email>.
         }
     """)
 

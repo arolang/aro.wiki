@@ -31,8 +31,8 @@ cd HelloWorld
 
 ```aro
 (Application-Start: Hello World) {
-    <Log> "Hello, World!" to the <console>.
-    <Return> an <OK: status> for the <startup>.
+    Log "Hello, World!" to the <console>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -76,9 +76,9 @@ paths:
 
 ```aro
 (Application-Start: Hello API) {
-    <Log> "Hello API starting..." to the <console>.
-    <Keepalive> the <application> for the <events>.
-    <Return> an <OK: status> for the <startup>.
+    Log "Hello API starting..." to the <console>.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
 }
 ```
 
@@ -86,8 +86,8 @@ paths:
 
 ```aro
 (sayHello: Hello API) {
-    <Create> the <response> with { message: "Hello, World!" }.
-    <Return> an <OK: status> with <response>.
+    Create the <response> with { message: "Hello, World!" }.
+    Return an <OK: status> with <response>.
 }
 ```
 

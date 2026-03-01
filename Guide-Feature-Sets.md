@@ -43,22 +43,22 @@ These special feature sets manage the application lifecycle:
 ```aro
 (* Entry point - exactly one per application *)
 (Application-Start: My Application) {
-    <Log> "Starting..." to the <console>.
-    <Keepalive> the <application> for the <events>.
-    <Return> an <OK: status> for the <startup>.
+    Log "Starting..." to the <console>.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
 }
 
 (* Called on graceful shutdown - optional, at most one *)
 (Application-End: Success) {
-    <Log> "Shutting down..." to the <console>.
-    <Return> an <OK: status> for the <shutdown>.
+    Log "Shutting down..." to the <console>.
+    Return an <OK: status> for the <shutdown>.
 }
 
 (* Called on error - optional, at most one *)
 (Application-End: Error) {
-    <Extract> the <error> from the <shutdown: error>.
-    <Log> <error> to the <console>.
-    <Return> an <OK: status> for the <error-handling>.
+    Extract the <error> from the <shutdown: error>.
+    Log <error> to the <console>.
+    Return an <OK: status> for the <error-handling>.
 }
 ```
 
@@ -92,40 +92,40 @@ paths:
 ```aro
 (* GET /users *)
 (listUsers: User API) {
-    <Retrieve> the <users> from the <user-repository>.
-    <Return> an <OK: status> with <users>.
+    Retrieve the <users> from the <user-repository>.
+    Return an <OK: status> with <users>.
 }
 
 (* POST /users *)
 (createUser: User API) {
-    <Extract> the <user-data> from the <request: body>.
-    <Create> the <user> with <user-data>.
-    <Store> the <user> into the <user-repository>.
-    <Return> a <Created: status> with <user>.
+    Extract the <user-data> from the <request: body>.
+    Create the <user> with <user-data>.
+    Store the <user> into the <user-repository>.
+    Return a <Created: status> with <user>.
 }
 
 (* GET /users/{id} *)
 (getUser: User API) {
-    <Extract> the <user-id> from the <pathParameters: id>.
-    <Retrieve> the <user> from the <user-repository> where id = <user-id>.
-    <Return> an <OK: status> with <user>.
+    Extract the <user-id> from the <pathParameters: id>.
+    Retrieve the <user> from the <user-repository> where id = <user-id>.
+    Return an <OK: status> with <user>.
 }
 
 (* PUT /users/{id} *)
 (updateUser: User API) {
-    <Extract> the <user-id> from the <pathParameters: id>.
-    <Extract> the <updates> from the <request: body>.
-    <Retrieve> the <user> from the <user-repository> where id = <user-id>.
-    <Transform> the <updated-user> from the <user> with <updates>.
-    <Store> the <updated-user> into the <user-repository>.
-    <Return> an <OK: status> with <updated-user>.
+    Extract the <user-id> from the <pathParameters: id>.
+    Extract the <updates> from the <request: body>.
+    Retrieve the <user> from the <user-repository> where id = <user-id>.
+    Transform the <updated-user> from the <user> with <updates>.
+    Store the <updated-user> into the <user-repository>.
+    Return an <OK: status> with <updated-user>.
 }
 
 (* DELETE /users/{id} *)
 (deleteUser: User API) {
-    <Extract> the <user-id> from the <pathParameters: id>.
-    <Delete> the <user> from the <user-repository> where id = <user-id>.
-    <Return> a <NoContent: status> for the <deletion>.
+    Extract the <user-id> from the <pathParameters: id>.
+    Delete the <user> from the <user-repository> where id = <user-id>.
+    Return a <NoContent: status> for the <deletion>.
 }
 ```
 
@@ -136,11 +136,11 @@ Access path parameters via `<pathParameters: name>`:
 ```aro
 (* For /users/{userId}/orders/{orderId} *)
 (getUserOrder: Order API) {
-    <Extract> the <user-id> from the <pathParameters: userId>.
-    <Extract> the <order-id> from the <pathParameters: orderId>.
-    <Retrieve> the <order> from the <order-repository>
+    Extract the <user-id> from the <pathParameters: userId>.
+    Extract the <order-id> from the <pathParameters: orderId>.
+    Retrieve the <order> from the <order-repository>
         where userId = <user-id> and id = <order-id>.
-    <Return> an <OK: status> with <order>.
+    Return an <OK: status> with <order>.
 }
 ```
 
@@ -151,19 +151,19 @@ Feature sets with "Handler" in the business activity respond to events:
 ```aro
 (* Handle file system events *)
 (Process Upload: FileCreated Handler) {
-    <Extract> the <path> from the <event: path>.
-    <Read> the <content> from the <file: path>.
-    <Transform> the <processed> from the <content>.
-    <Store> the <processed> into the <processed-repository>.
-    <Return> an <OK: status> for the <processing>.
+    Extract the <path> from the <event: path>.
+    Read the <content> from the <file: path>.
+    Transform the <processed> from the <content>.
+    Store the <processed> into the <processed-repository>.
+    Return an <OK: status> for the <processing>.
 }
 
 (* Handle socket events *)
 (Echo Data: DataReceived Handler) {
-    <Extract> the <data> from the <event: data>.
-    <Extract> the <connection> from the <event: connection>.
-    <Send> the <data> to the <connection>.
-    <Return> an <OK: status> for the <echo>.
+    Extract the <data> from the <event: data>.
+    Extract the <connection> from the <event: connection>.
+    Send the <data> to the <connection>.
+    Return an <OK: status> for the <echo>.
 }
 ```
 
@@ -185,19 +185,19 @@ Within a feature set, statements execute sequentially:
 ```aro
 (createOrder: Order Management) {
     (* 1. Extract data *)
-    <Extract> the <order-data> from the <request: body>.
+    Extract the <order-data> from the <request: body>.
 
     (* 2. Validate *)
-    <Validate> the <order-data> for the <order-schema>.
+    Validate the <order-data> for the <order-schema>.
 
     (* 3. Create order *)
-    <Create> the <order> with <order-data>.
+    Create the <order> with <order-data>.
 
     (* 4. Store *)
-    <Store> the <order> into the <order-repository>.
+    Store the <order> into the <order-repository>.
 
     (* 5. Return response *)
-    <Return> a <Created: status> with <order>.
+    Return a <Created: status> with <order>.
 }
 ```
 
@@ -207,12 +207,12 @@ Use control flow to return early:
 
 ```aro
 (getUser: User API) {
-    <Extract> the <user-id> from the <pathParameters: id>.
-    <Retrieve> the <user> from the <user-repository> where id = <user-id>.
+    Extract the <user-id> from the <pathParameters: id>.
+    Retrieve the <user> from the <user-repository> where id = <user-id>.
 
-    <Return> a <NotFound: status> for the <missing: user> when <user> is empty.
+    Return a <NotFound: status> for the <missing: user> when <user> is empty.
 
-    <Return> an <OK: status> with <user>.
+    Return an <OK: status> with <user>.
 }
 ```
 
@@ -273,15 +273,15 @@ Make variables available to other feature sets:
 ```aro
 (* In config.aro *)
 (Load Configuration: Initialization) {
-    <Read> the <config: JSON> from the <file: "./config.json">.
-    <Publish> as <app-config> <config>.
-    <Return> an <OK: status> for the <loading>.
+    Read the <config: JSON> from the <file: "./config.json">.
+    Publish as <app-config> <config>.
+    Return an <OK: status> for the <loading>.
 }
 
 (* In any other file *)
 (getSettings: Settings API) {
-    <Extract> the <timeout> from the <app-config: timeout>.
-    <Return> an <OK: status> with <timeout>.
+    Extract the <timeout> from the <app-config: timeout>.
+    Return an <OK: status> with <timeout>.
 }
 ```
 
@@ -294,9 +294,9 @@ Each feature set should do one thing well:
 ```aro
 (* Good - focused on one task *)
 (Validate Email Format: Validation) {
-    <Extract> the <email> from the <input: email>.
-    <Validate> the <email> for the <email-pattern>.
-    <Return> an <OK: status> for the <validation>.
+    Extract the <email> from the <input: email>.
+    Validate the <email> for the <email-pattern>.
+    Return an <OK: status> for the <validation>.
 }
 
 (* Avoid - too many responsibilities *)
@@ -327,18 +327,18 @@ Follow a consistent pattern:
 ```aro
 (featureName: Domain) {
     (* 1. Extract/validate inputs *)
-    <Extract> the <input> from the <source>.
-    <Validate> the <input> for the <schema>.
+    Extract the <input> from the <source>.
+    Validate the <input> for the <schema>.
 
     (* 2. Business logic *)
-    <Create> the <result> with <input>.
-    <Transform> the <output> from the <result>.
+    Create the <result> with <input>.
+    Transform the <output> from the <result>.
 
     (* 3. Side effects *)
-    <Store> the <output> into the <repository>.
+    Store the <output> into the <repository>.
 
     (* 4. Return *)
-    <Return> an <OK: status> with <output>.
+    Return an <OK: status> with <output>.
 }
 ```
 

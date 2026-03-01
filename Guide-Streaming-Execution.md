@@ -7,10 +7,10 @@ ARO's streaming execution engine enables processing of arbitrarily large dataset
 Consider this simple pipeline processing a 10GB CSV file:
 
 ```aro
-<Read> the <data> from the <file: "transactions.csv">.
-<Filter> the <high-value> from the <data> where <amount> > 1000.
-<Reduce> the <total> from the <high-value> with sum(<amount>).
-<Log> <total> to the <console>.
+Read the <data> from the <file: "transactions.csv">.
+Filter the <high-value> from the <data> where <amount> > 1000.
+Reduce the <total> from the <high-value> with sum(<amount>).
+Log <total> to the <console>.
 ```
 
 **Without streaming:** The runtime loads the entire 10GB file into memory, parses it into ~15-20GB of dictionaries, then filters and reduces. This causes out-of-memory crashes on most systems.
@@ -66,9 +66,9 @@ ARO streams data **by default**. No syntax changes are required:
 
 ```aro
 (* This automatically streams - same syntax as always *)
-<Read> the <data> from the <file: "huge.csv">.
-<Filter> the <filtered> from <data> where <status> = "active".
-<Log> <filtered> to the <console>.
+Read the <data> from the <file: "huge.csv">.
+Filter the <filtered> from <data> where <status> = "active".
+Log <filtered> to the <console>.
 ```
 
 The runtime automatically:
@@ -106,24 +106,24 @@ Streaming shines with chained operations. Each stage processes data as it flows 
 ```aro
 (Process Transactions: Analytics) {
     (* Stage 1: Read CSV file incrementally *)
-    <Read> the <transactions> from the <file: "transactions.csv">.
+    Read the <transactions> from the <file: "transactions.csv">.
 
     (* Stage 2: Filter by date range *)
-    <Filter> the <recent> from <transactions>
+    Filter the <recent> from <transactions>
         where <date> >= "2024-01-01".
 
     (* Stage 3: Filter by amount *)
-    <Filter> the <significant> from <recent>
+    Filter the <significant> from <recent>
         where <amount> > 100.
 
     (* Stage 4: Aggregate - triggers pipeline execution *)
-    <Reduce> the <total> from <significant>
+    Reduce the <total> from <significant>
         with sum(<amount>).
 
-    <Log> "Total: " to the <console>.
-    <Log> <total> to the <console>.
+    Log "Total: " to the <console>.
+    Log <total> to the <console>.
 
-    <Return> an <OK: status> with { total: <total> }.
+    Return an <OK: status> with { total: <total> }.
 }
 ```
 
@@ -146,19 +146,19 @@ When a variable is used by multiple operations, ARO uses **stream teeing**:
 
 ```aro
 (Order Analytics: Report) {
-    <Read> the <orders> from the <file: "orders.csv">.
-    <Filter> the <active> from <orders> where <status> = "active".
+    Read the <orders> from the <file: "orders.csv">.
+    Filter the <active> from <orders> where <status> = "active".
 
     (* Consumer 1: Calculate total *)
-    <Reduce> the <total> from <active> with sum(<amount>).
+    Reduce the <total> from <active> with sum(<amount>).
 
     (* Consumer 2: Count orders *)
-    <Reduce> the <count> from <active> with count().
+    Reduce the <count> from <active> with count().
 
     (* Consumer 3: Find average *)
-    <Reduce> the <average> from <active> with avg(<amount>).
+    Reduce the <average> from <active> with avg(<amount>).
 
-    <Return> an <OK: status> with {
+    Return an <OK: status> with {
         total: <total>,
         count: <count>,
         average: <average>
@@ -172,9 +172,9 @@ For multiple `Reduce` operations on the same source, ARO **fuses** them into a s
 
 ```aro
 (* User writes: *)
-<Reduce> the <total> from <orders> with sum(<amount>).
-<Reduce> the <count> from <orders> with count().
-<Reduce> the <avg> from <orders> with avg(<amount>).
+Reduce the <total> from <orders> with sum(<amount>).
+Reduce the <count> from <orders> with count().
+Reduce the <avg> from <orders> with avg(<amount>).
 
 (* ARO executes as single pass: *)
 (* sum=0, count=0 *)
