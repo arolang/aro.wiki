@@ -335,6 +335,50 @@ Remove data:
 <Delete> the <sessions> from the <session-repository> where expired = true.
 ```
 
+### Notify
+
+Send a notification to a recipient. Works with single objects or collections — when given a collection, dispatches one notification per item:
+
+```aro
+(* Single recipient *)
+<Notify> the <user> with "Your order has been shipped.".
+
+(* Collection dispatch - one notification per subscriber *)
+<Notify> the <subscribers> with "System maintenance tonight.".
+```
+
+Notification handlers use the `NotificationSent Handler` pattern:
+
+```aro
+(Send Welcome Email: NotificationSent Handler) {
+    <Extract> the <user> from the <event: user>.
+    <Send> the <email> to the <user: email>.
+    <Return> an <OK: status> for the <notification>.
+}
+```
+
+**Handler Guards:**
+
+Add a `when` clause to filter which recipients trigger the handler. The recipient's fields are available directly in the condition:
+
+```aro
+(* Only handle adults *)
+(Send Adult Content: NotificationSent Handler) when <age> >= 18 {
+    <Extract> the <user> from the <event: user>.
+    <Log> "Notified adult user" to the <console>.
+    <Return> an <OK: status> for the <notification>.
+}
+
+(* Only handle premium users *)
+(Send Premium Alert: NotificationSent Handler) when <tier> = "premium" {
+    <Extract> the <user> from the <event: user>.
+    <Send> the <priority-email> to the <user: email>.
+    <Return> an <OK: status> for the <notification>.
+}
+```
+
+If the guard condition is false, the handler is silently skipped.
+
 ## Choosing Between Store, Emit, and Publish
 
 Three actions make data available outside your feature set. Use this guide to pick the right one:
@@ -402,6 +446,59 @@ Three actions make data available outside your feature set. Use this guide to pi
 ```
 
 > For a detailed guide with complete examples, see [Chapter 6A: Export Actions](../Book/TheLanguageGuide/Chapter06A-ExportActions.md) in the Language Guide.
+
+## Terminal Actions
+
+These actions enable interactive terminal UIs.
+
+### Prompt
+
+Ask the user for text input:
+
+```aro
+<Prompt> the <name> for "Enter your name: ".
+<Prompt> the <password> for "Password: ".
+<Prompt> the <answer> for <question>.
+```
+
+### Select
+
+Present a selection menu and capture the choice:
+
+```aro
+<Create> the <colors> with ["Red", "Green", "Blue"].
+<Select> the <color> from the <colors> with "Choose a color".
+
+<Create> the <actions> with ["View", "Edit", "Delete"].
+<Select> the <action> from the <actions> with "What would you like to do?".
+```
+
+### Clear
+
+Clear the terminal screen:
+
+```aro
+<Clear> the <terminal>.
+```
+
+Use `Clear` to refresh the display between menu screens or after displaying output.
+
+**Full terminal menu example:**
+
+```aro
+(Application-Start: Task Manager) {
+    <Create> the <tasks> with [].
+    <Keepalive> the <application> for the <events>.
+    <Return> an <OK: status> for the <startup>.
+}
+
+(Show Menu: Application Handler) {
+    <Clear> the <terminal>.
+    <Create> the <menu-items> with ["Add Task", "List Tasks", "Exit"].
+    <Select> the <choice> from the <menu-items> with "Task Manager".
+    <Return> an <OK: status> with <choice>.
+}
+```
 
 ## Service Actions
 

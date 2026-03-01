@@ -14,11 +14,14 @@ Complete reference for all built-in actions in ARO.
 | **Stat** | REQUEST | Get file metadata | `<Stat> the <info> for the <file: "./doc.pdf">.` |
 | **Exists** | REQUEST | Check file existence | `<Exists> the <found> for the <file: "./config.json">.` |
 | **Exec** | REQUEST | Execute shell command | `<Exec> the <result> for the <command: "ls"> with "-la".` |
+| **Prompt** | REQUEST | Prompt user for terminal input | `<Prompt> the <input> for "Enter your name: ".` |
+| **Select** | REQUEST | Present terminal selection menu | `<Select> the <choice> from the <options> with "Pick one".` |
 | **Create** | OWN | Create new data | `<Create> the <user> with { name: "Alice" }.` |
 | **Compute** | OWN | Perform calculations | `<Compute> the <total> for the <items>.` |
 | **Transform** | OWN | Convert/map data | `<Transform> the <dto> from the <entity>.` |
 | **Validate** | OWN | Check against rules | `<Validate> the <data> for the <schema>.` |
 | **Compare** | OWN | Compare values | `<Compare> the <hash> against the <stored>.` |
+| **Clear** | OWN | Clear the terminal screen | `<Clear> the <terminal>.` |
 | **Update** | OWN | Modify existing data | `<Update> the <user> with <changes>.` |
 | **CreateDirectory** | OWN | Create directory | `<Make> the <directory> at the <path: "./out">.` |
 | **Copy** | OWN | Copy file/directory | `<Copy> the <file: "./a.txt"> to the <destination: "./b.txt">.` |
@@ -62,6 +65,7 @@ Complete reference for all built-in actions in ARO.
 | OWN | Transform data | Internal → Internal |
 | RESPONSE | Send results | Internal → External |
 | EXPORT | Publish/persist | Internal → External |
+| TERMINAL | Interactive UI | Terminal input and output |
 | SERVICE | Control services | System operations |
 | STATE | State transitions | Internal state changes |
 | TEST | Testing | Verification actions |
@@ -1037,6 +1041,112 @@ Removes data.
 
 ---
 
+### Notify
+
+Sends a notification to a recipient. Supports single recipients and collections.
+
+**Syntax:**
+```aro
+<Notify> the <recipient> with "message".
+<Notify> the <recipient> with <message-variable>.
+```
+
+**Examples:**
+```aro
+(* Notify a single user *)
+<Notify> the <user> with "Your order has been shipped.".
+
+(* Notify a collection - dispatches one notification per item *)
+<Notify> the <subscribers> with "System maintenance at midnight.".
+```
+
+**Handler Guards:**
+
+Use a `when` clause on the handler declaration to filter which notifications it processes:
+
+```aro
+(Send Alert: NotificationSent Handler) when <age> >= 18 {
+    <Extract> the <user> from the <event: user>.
+    <Send> the <email> to the <user: email>.
+    <Return> an <OK: status> for the <notification>.
+}
+```
+
+The guard is evaluated before the handler body executes. If the condition is false, the handler is silently skipped. The target object's fields are available directly in the condition expression.
+
+**Event Payload:**
+When `Notify` fires, the `NotificationSent` event carries:
+- `event["user"]` - the target recipient object
+- `event["message"]` - the notification message
+
+**Valid Prepositions:** `with`
+
+---
+
+## TERMINAL Actions
+
+### Prompt
+
+Prompts the user for text input in the terminal.
+
+**Syntax:**
+```aro
+<Prompt> the <result> for "prompt text".
+<Prompt> the <result> for <prompt-variable>.
+```
+
+**Examples:**
+```aro
+<Prompt> the <name> for "Enter your name: ".
+<Prompt> the <password> for "Password: ".
+<Prompt> the <choice> for "Continue? (y/n): ".
+```
+
+**Valid Prepositions:** `for`
+
+---
+
+### Select
+
+Presents a selection menu in the terminal and returns the chosen item.
+
+**Syntax:**
+```aro
+<Select> the <result> from the <options> with "title".
+<Select> the <result> from the <options> with <title-variable>.
+```
+
+**Examples:**
+```aro
+<Create> the <colors> with ["Red", "Green", "Blue"].
+<Select> the <color> from the <colors> with "Choose a color".
+
+<Create> the <sizes> with ["Small", "Medium", "Large"].
+<Select> the <size> from the <sizes> with "Select size".
+```
+
+**Valid Prepositions:** `from`, `with`
+
+---
+
+### Clear
+
+Clears the terminal screen.
+
+**Syntax:**
+```aro
+<Clear> the <terminal>.
+```
+
+**Examples:**
+```aro
+<Clear> the <terminal>.
+```
+
+**Valid Prepositions:** None
+
+---
+
 ## SERVICE Actions
 
 ### Start
@@ -1241,7 +1351,10 @@ The `Keepalive` action blocks execution until a shutdown signal is received (SIG
 | Emit | EXPORT | with |
 | Write | EXPORT | to |
 | Delete | EXPORT | from |
-| Notify | EXPORT | to |
+| Notify | EXPORT | with |
+| Prompt | TERMINAL | for |
+| Select | TERMINAL | from, with |
+| Clear | TERMINAL | - |
 | List | FILE | from |
 | Stat | FILE | for |
 | Exists | FILE | for |
