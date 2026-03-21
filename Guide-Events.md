@@ -532,6 +532,43 @@ Events may be delivered multiple times:
 }
 ```
 
+## CrawlPage Event Deduplication
+
+The runtime provides built-in deduplication for `CrawlPage` events. If the same URL is emitted multiple times (e.g., because several pages link to the same target), only the **first** emission triggers the handler — subsequent ones are silently dropped.
+
+```aro
+(Crawl Page: Web Crawler) {
+    Extract the <url> from the <event: url>.
+    Fetch the <page> from <url>.
+    Extract the <links> from the <page: links>.
+
+    (* Duplicate URLs are automatically skipped *)
+    For each <link> in <links> {
+        Emit a <CrawlPage: event> with <link>.
+    }
+
+    Return an <OK: status>.
+}
+```
+
+The deduplication store is **bounded to 100 000 URLs** using FIFO eviction, so long-running crawls cannot exhaust memory. When the limit is reached, the oldest-seen URL is forgotten, making it eligible to be crawled again.
+
+If your use-case requires explicit control (larger cap, per-session reset, or revisiting URLs), track visited state yourself with a repository:
+
+```aro
+(Crawl Page: Web Crawler) {
+    Extract the <url> from the <event: url>.
+
+    (* Explicit dedup via repository *)
+    Retrieve the <seen> from the <visited-urls> where url = <url>.
+    Return an <OK: status> for the <skip> when <seen> is not empty.
+
+    Store the <visited> with { url: <url> } into the <visited-urls>.
+    Fetch the <page> from <url>.
+    (* ... *)
+}
+```
+
 ## Next Steps
 
 - [Application Lifecycle](Guide-Application-Lifecycle) - Startup and shutdown events
