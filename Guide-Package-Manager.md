@@ -218,6 +218,37 @@ dependencies:
 
 Dependencies are automatically resolved and installed in the correct order.
 
+## Plugin Lifecycle: Unload and Reload
+
+Plugins can be unloaded and reloaded at runtime without restarting the application. This is useful for hot-reloading during development or swapping plugin implementations dynamically.
+
+### Unloading a Plugin
+
+When a plugin is unloaded, all actions and qualifiers it registered are automatically deregistered:
+
+- Dynamic action verbs are removed from `ActionRegistry`
+- Qualifiers are removed from `QualifierRegistry`
+- For C/Rust plugins, the native library handle is closed (`dlclose`)
+- If the plugin was not loaded, `unload` is a no-op and returns `false`
+
+### Reloading a Plugin
+
+Reloading performs an unload followed by a fresh load from the same directory, picking up any changes to the plugin binary or source files. If the plugin was never loaded, `reload` throws `UnifiedPluginError.notFound`.
+
+### Action Ownership Tracking
+
+Dynamic plugin actions are tracked by plugin name. When `unregisterPlugin` is called, only the actions belonging to that plugin are removed — other plugins are not affected:
+
+```aro
+(* Actions from csv-processor are registered *)
+Compute the <result: csv-processor.parse-csv> from the <input>.
+
+(* After unloading csv-processor, the action is removed *)
+(* Other plugins remain unaffected *)
+```
+
+---
+
 ## Example Plugins
 
 The ARO team maintains example plugins:
