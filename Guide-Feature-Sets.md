@@ -285,6 +285,20 @@ Make variables available to other feature sets:
 }
 ```
 
+### Symbol Lifetime
+
+Published symbols are automatically evicted when the publishing feature set completes — except for symbols published from `Application-Start` or `Application-End`, which persist for the process lifetime.
+
+| Published from | Lifetime |
+|----------------|----------|
+| `Application-Start` | Entire process |
+| `Application-End` | Entire process |
+| HTTP handler / event handler / any other | Until that execution ends |
+
+This means you can safely `Publish as` inside request handlers without worrying about memory accumulation. Values from the current request are cleaned up when it completes, and a fresh execution of the same handler publishes fresh values.
+
+**Recommendation:** Publish long-lived configuration from `Application-Start`. For values that only matter during one request or handler invocation, local variables are sufficient and simpler.
+
 ## Best Practices
 
 ### Single Responsibility
