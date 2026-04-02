@@ -488,8 +488,15 @@ Store the <user> into the <user-repository>.
 Store the <entire-request-context> into the <debug-repository>.
 ```
 
+## Store Files
+
+Repositories can be seeded from **`.store` files** — YAML files placed alongside your `.aro` source files. A `.store` file automatically populates the matching repository before `Application-Start` executes.
+
+See the full [Store Files](Guide-Store-Files) guide.
+
 ## Next Steps
 
+- [Store Files](Guide-Store-Files) - File-backed repositories
 - [Variables](Guide-Variables) - Variable scoping and data flow
 - [Events](Guide-Events) - Event-driven communication
 - [Services](Guide-Services) - External service integration

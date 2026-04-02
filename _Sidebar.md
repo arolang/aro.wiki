@@ -36,6 +36,7 @@
 - [File System](Guide-File-System)
 - [Sockets](Guide-Sockets)
 - [Repositories](Guide-Repositories)
+- [Store Files](Guide-Store-Files)
 
 **Advanced**
 - [Data Pipelines](Guide-Data-Pipelines)
