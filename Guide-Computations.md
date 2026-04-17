@@ -272,44 +272,39 @@ public protocol ComputationService: Sendable {
 
 ### Creating a Custom Computation Plugin
 
-1. Create a plugin file in your `plugins/` directory:
+Create a plugin with qualifier handlers that provide custom computations:
 
 ```swift
-// plugins/HashService.swift
+// Plugins/plugin-swift-hash/Sources/HashPlugin.swift
 import Foundation
 import CryptoKit
+import AROPluginKit
 
-@_cdecl("aro_plugin_init")
-public func pluginInit() -> UnsafePointer<CChar> {
-    let metadata = """
-    {
-        "computations": ["sha256", "md5"]
-    }
-    """
-    return UnsafePointer(strdup(metadata)!)
-}
-
-// Implementation of ComputationService
-public struct CryptoComputationService: ComputationService {
-    public func compute(named: String, input: Any) async throws -> any Sendable {
-        guard let str = input as? String else {
-            throw ComputationError.invalidInput
+@AROExport
+private let plugin = AROPlugin(name: "hash-plugin", version: "1.0.0", handle: "Hash")
+    .qualifier("sha256", inputTypes: ["String"],
+               description: "Compute SHA-256 hash") { params in
+        guard let str = params.stringValue else {
+            return .failure("sha256 requires a string")
         }
-
-        switch named.lowercased() {
-        case "sha256":
-            let digest = SHA256.hash(data: Data(str.utf8))
-            return digest.map { String(format: "%02x", $0) }.joined()
-
-        case "md5":
-            let digest = Insecure.MD5.hash(data: Data(str.utf8))
-            return digest.map { String(format: "%02x", $0) }.joined()
-
-        default:
-            throw ComputationError.unknownOperation(named)
-        }
+        let digest = SHA256.hash(data: Data(str.utf8))
+        return .success(digest.map { String(format: "%02x", $0) }.joined())
     }
-}
+    .qualifier("md5", inputTypes: ["String"],
+               description: "Compute MD5 hash") { params in
+        guard let str = params.stringValue else {
+            return .failure("md5 requires a string")
+        }
+        let digest = Insecure.MD5.hash(data: Data(str.utf8))
+        return .success(digest.map { String(format: "%02x", $0) }.joined())
+    }
+```
+
+Use in ARO with the qualifier syntax:
+
+```aro
+Compute the <hash: Hash.sha256> from the <password>.
+Compute the <checksum: Hash.md5> from the <content>.
 ```
 
 2. Use in ARO code:

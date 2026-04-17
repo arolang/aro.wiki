@@ -191,55 +191,36 @@ These objects are only available within HTTP request handler feature sets.
 
 Plugins can provide custom system objects that integrate with ARO's source/sink pattern.
 
-### Plugin Metadata
-
-```json
-{
-  "services": [...],
-  "systemObjects": [
-    {
-      "identifier": "redis",
-      "description": "Redis key-value store",
-      "capabilities": ["readable", "writable"],
-      "readSymbol": "redis_read",
-      "writeSymbol": "redis_write"
-    }
-  ]
-}
-```
-
 ### Plugin Implementation
 
+Use the `AROPluginKit` SDK to declare system objects with the `.service()` builder. The service methods handle reads and writes:
+
 ```swift
-import Foundation
+import AROPluginKit
 
-@_cdecl("redis_read")
-public func redisRead(
-    _ propertyPtr: UnsafePointer<CChar>?,
-    _ resultPtr: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>
-) -> Int32 {
-    let key = propertyPtr.map { String(cString: $0) } ?? ""
-
-    // Your Redis read logic here
-    guard let value = RedisClient.shared.get(key) else {
-        return 1 // Not found
+@AROExport
+private let plugin = AROPlugin(name: "redis-plugin", version: "1.0.0", handle: "Redis")
+    .service("redis", methods: ["get", "set", "delete"]) { method, input in
+        switch method {
+        case "get":
+            let key = input.with.string("key") ?? ""
+            guard let value = RedisClient.shared.get(key) else {
+                return .failure(.notFound, "Key not found: \(key)")
+            }
+            return .success(["value": value])
+        case "set":
+            let key = input.with.string("key") ?? ""
+            let value = input.with.string("value") ?? ""
+            RedisClient.shared.set(key, value: value)
+            return .success(["stored": true])
+        case "delete":
+            let key = input.with.string("key") ?? ""
+            RedisClient.shared.delete(key)
+            return .success(["deleted": true])
+        default:
+            return .failure(.notFound, "Unknown method: \(method)")
+        }
     }
-
-    resultPtr.pointee = strdup(value)
-    return 0
-}
-
-@_cdecl("redis_write")
-public func redisWrite(
-    _ valuePtr: UnsafePointer<CChar>,
-    _ resultPtr: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>
-) -> Int32 {
-    let value = String(cString: valuePtr)
-
-    // Your Redis write logic here
-    RedisClient.shared.set(value)
-    return 0
-}
 ```
 
 ### Using Plugin System Objects

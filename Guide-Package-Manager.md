@@ -262,7 +262,7 @@ The ARO team maintains example plugins:
 
 ## Creating Your Own Plugin
 
-See [Guide: Creating Plugins](Guide-Creating-Plugins) for detailed instructions on creating plugins.
+See [Guide: Services](Guide-Services) for detailed instructions on creating plugin services.
 
 ## Related Topics
 
