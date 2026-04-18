@@ -249,6 +249,65 @@ Compute the <result: csv-processor.parse-csv> from the <input>.
 
 ---
 
+## REPL Plugin Management
+
+Plugins can be installed and loaded directly from the REPL using the `/plugin` (or `:plugin`) command. This lets you experiment with plugins interactively without modifying your project.
+
+### Installing a Plugin in the REPL
+
+```
+aro> /plugin add git@github.com:arolang/plugin-swift-hello.git
+Plugin 'plugin-swift-hello' v1.0.0 installed and loaded (commit: a3f9c21)
+  [+] Swift sources ready
+Actions: Greet
+
+aro> /plugin add git@github.com:arolang/plugin-rust-csv.git --ref v2.0.0
+Plugin 'plugin-rust-csv' v2.0.0 installed and loaded (commit: 7b2e4f1)
+  [+] Rust plugin built
+Actions: ParseCSV, FormatCSV
+```
+
+Once loaded, the plugin's actions and qualifiers are immediately available:
+
+```
+aro> Greet the <message> with "World".
+=> "Hello, World!"
+```
+
+### Listing Loaded Plugins
+
+```
+aro> /plugin list
+Name              | Version | Handle      | Status
+------------------|---------|-------------|-------
+plugin-swift-hello | 1.0.0  | Hello       | loaded
+plugin-rust-csv    | 2.0.0  | CSV         | loaded
+```
+
+### Removing a Plugin
+
+Unload a plugin from the current REPL session:
+
+```
+aro> /plugin remove plugin-swift-hello
+Plugin 'plugin-swift-hello' unloaded
+```
+
+### Where Are REPL Plugins Stored?
+
+REPL-installed plugins are stored in `~/.aro/repl-plugins/Plugins/`. They persist across REPL sessions, so you don't need to reinstall them each time.
+
+### Command Prefix
+
+All REPL commands work with both `:` and `/` prefixes:
+
+```
+aro> :plugin list    # Works
+aro> /plugin list    # Also works
+```
+
+---
+
 ## Example Plugins
 
 The ARO team maintains example plugins:
