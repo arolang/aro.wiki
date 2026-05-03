@@ -43,6 +43,7 @@
 - [Streaming Execution](Guide-Streaming-Execution)
 - [Context-Aware Responses](Guide-Context-Aware-Responses)
 - [System Commands](Guide-System-Commands)
+- [Git](Guide-Git)
 
 ---
 

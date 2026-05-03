@@ -161,8 +161,17 @@ string_char = (* any character except " and $ *) | escape_sequence ;
 escape_sequence = "\\" , ( '"' | "\\" | "n" | "t" | "r" ) ;
 interpolation = "${" , ( identifier | qualified_variable ) , "}" ;
 
-(* Number literal *)
-number = [ "-" ] , digit , { digit } , [ "." , digit , { digit } ] ;
+(* Number literal — decimal, hex (0x...), binary (0b...).
+   Underscores are allowed between digits as a readability separator
+   (ARO-0052 / ARO-0056) and are stripped during parsing.            *)
+number = decimal_number | hex_number | binary_number ;
+decimal_number = [ "-" ] , digit_run , [ "." , digit_run ] , [ exponent ] ;
+hex_number     = "0x" , hex_run ;
+binary_number  = "0b" , bin_run ;
+digit_run      = digit , { digit | "_" , digit } ;
+hex_run        = hex_digit , { hex_digit | "_" , hex_digit } ;
+bin_run        = ( "0" | "1" ) , { ( "0" | "1" ) | "_" , ( "0" | "1" ) } ;
+exponent       = ( "e" | "E" ) , [ "+" | "-" ] , digit_run ;
 
 (* Boolean literal *)
 boolean = "true" | "false" ;

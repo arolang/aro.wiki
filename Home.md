@@ -68,6 +68,7 @@ Detailed documentation of ARO language features:
 | [Streaming Execution](Guide-Streaming-Execution) | Process large datasets with constant memory |
 | [Context-Aware Responses](Guide-Context-Aware-Responses) | Dynamic response generation |
 | [System Commands](Guide-System-Commands) | External command execution |
+| [Git](Guide-Git) | Native Git via libgit2: status, log, stage, commit, push/pull, clone, checkout, tag |
 
 ### Language Reference
 

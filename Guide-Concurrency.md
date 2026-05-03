@@ -101,38 +101,50 @@ Events naturally express concurrency:
 
 ## Runtime Optimization
 
-While you write synchronous-looking code, the ARO runtime executes operations **asynchronously** based on data dependencies. This is transparent to you.
+While you write synchronous-looking code, the ARO runtime executes operations **asynchronously** based on data dependencies. This is transparent to you. Lazy execution is the default — there is no flag to enable or disable it.
 
 ### How It Works
 
 The runtime performs **data-flow driven execution**:
 
-1. **Eager Start**: I/O operations begin immediately (non-blocking)
-2. **Dependency Tracking**: The runtime tracks which variables each statement needs
-3. **Lazy Synchronization**: Only wait for data when it's actually used
-4. **Preserved Semantics**: Results appear in statement order
+1. **Lazy bindings**: Most actions return a future-like handle (`AROFuture`) instead of a finished value. The handle starts the underlying work but does not block.
+2. **Dependency tracking**: Each statement records which other handles it consumes.
+3. **Forced synchronization at use sites**: Reading a value forces it. Effectful actions — `Log`, `Return`, `Throw`, `Publish`, `Emit`, `Store`, `Send`, `Write` — also force their inputs in declaration order so observable side effects appear in source order.
+4. **Auto-force on resolve**: Whenever a future resolves, it is also bound under its plain name so later reads of the same variable are synchronous.
 
 ### Example
 
 ```aro
 (Process Config: File Handler) {
-    Open the <config-file> from the <path>.        (* 1. Starts file load *)
-    Compute the <hash> for the <request>.          (* 2. Runs immediately *)
-    Log <request> to the <console>.                (* 3. Runs immediately *)
-    Parse the <config> from the <config-file>.     (* 4. Waits for file *)
-    Return an <OK: status> with <config>.
+    Read the <config-file> from "./config.json".   (* 1. Starts file load   *)
+    Compute the <hash> for the <request>.          (* 2. Runs immediately   *)
+    Log <request> to the <console>.                (* 3. Runs immediately   *)
+    Extract the <port> from the <config-file>.     (* 4. Forces the file    *)
+    Return an <OK: status> with <port>.
 }
 ```
 
 **What happens:**
 
-- Statement 1 kicks off file loading (async, returns immediately)
-- Statements 2 and 3 execute while the file loads in background
-- Statement 4 waits only if the file isn't ready yet
-- You see: synchronous execution
+- Statement 1 kicks off file loading (returns a future immediately)
+- Statements 2 and 3 execute while the file loads in the background
+- Statement 4 reads from `<config-file>` for the first time, so the runtime forces it and waits if needed
+- You see: synchronous, source-ordered execution
 - Runtime does: parallel I/O with sequential semantics
 
 **Write synchronous code. Get async performance.**
+
+### What Forces a Value
+
+Most operations that *consume* a value also force it. The most common force points are:
+
+- Effectful actions: `Log`, `Return`, `Throw`, `Publish`, `Emit`, `Store`, `Send`, `Write`, `Append`, `Notify`, `Broadcast`
+- Field access: `<obj: field>`, `<obj.path>`
+- Comparisons and `when` guard evaluation
+- Iteration: `For each <x> in <list>`
+- The end of a feature set (anything still pending is forced before the feature set returns)
+
+Pure transformations (`Compute`, `Transform`, `Map`, etc.) propagate handles instead of forcing — they only force at the boundary where you actually consume the result.
 
 ## Event Emission
 

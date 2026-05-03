@@ -57,15 +57,52 @@ Read the <input> from the <stdin>.
 
 | Identifier | Type | Description |
 |------------|------|-------------|
-| `env` | Source | Environment variables |
+| `env` | Source | Process environment variables |
+
+The `env` object exposes the process environment for read access. Use a string qualifier to read a specific variable.
 
 ```aro
-(* Read an environment variable *)
+(* Read a single environment variable *)
 Extract the <api-key> from the <env: API_KEY>.
 
 (* Read all environment variables *)
 Extract the <all-vars> from the <env>.
 ```
+
+You can also read environment variables inline in `when` guards and expressions:
+
+```aro
+(Application-Start: My App) when <env: DEBUG> = "1" {
+    Log "Debug mode enabled" to the <console>.
+    Return an <OK: status> for the <startup>.
+}
+```
+
+### Git Repository
+
+| Identifier | Type | Description |
+|------------|------|-------------|
+| `git` | Bidirectional | Git repository (libgit2). With no qualifier: current working directory. With a string qualifier: explicit repository path. |
+
+The `<git>` object is the source for `Retrieve` (status, log, branch), `Pull`, and `Clone`, and the sink for `Stage`, `Commit`, `Push`, `Tag`, and `Checkout`. Mutating actions emit Git events (`git.commit`, `git.push`, `git.pull`, `git.checkout`, `git.tag`, `git.clone`).
+
+```aro
+(* Default: current working directory *)
+Retrieve the <status> from the <git>.
+
+(* Explicit path *)
+Retrieve the <log> from the <git: "/srv/projects/my-repo">.
+
+(* Stage and commit *)
+Stage  the <files>  to the <git> with ".".
+Commit the <commit> to the <git> with "feat: add login flow".
+
+(* Pull / Push (shell out to git CLI) *)
+Pull the <updates> from the <git>.
+Push the <result>  to   the <git>.
+```
+
+See [Guide-Git](Guide-Git) and [ARO-0080](https://github.com/arolang/aro/blob/main/Proposals/ARO-0080-git-actions.md) for the full action surface.
 
 ### Contract (Magic Object)
 

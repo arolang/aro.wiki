@@ -14,6 +14,8 @@ Complete reference for all built-in actions in ARO.
 | **Stat** | REQUEST | Get file metadata | `Stat the <info> for the <file: "./doc.pdf">.` |
 | **Exists** | REQUEST | Check file existence | `Exists the <found> for the <file: "./config.json">.` |
 | **Exec** | REQUEST | Execute shell command | `Exec the <result> for the <command: "ls"> with "-la".` |
+| **Pull** | REQUEST | Pull from Git remote | `Pull the <updates> from the <git>.` |
+| **Clone** | REQUEST | Clone a Git repository | `Clone the <repo> from the <git> with { url: "...", path: "./out" }.` |
 | **Prompt** | REQUEST | Prompt user for terminal input | `Prompt the <input> for "Enter your name: ".` |
 | **Select** | REQUEST | Present terminal selection menu | `Select the <choice> from the <options> with "Pick one".` |
 | **Create** | OWN | Create new data | `Create the <user> with { name: "Alice" }.` |
@@ -23,6 +25,8 @@ Complete reference for all built-in actions in ARO.
 | **Compare** | OWN | Compare values | `Compare the <hash> against the <stored>.` |
 | **Clear** | OWN | Clear the terminal screen | `Clear the <terminal>.` |
 | **Update** | OWN | Modify existing data | `Update the <user> with <changes>.` |
+| **Stage** | OWN | Stage files for Git commit | `Stage the <files> to the <git> with ".".` |
+| **Checkout** | OWN | Switch Git branches | `Checkout the <branch> from the <git> with "feature/x".` |
 | **CreateDirectory** | OWN | Create directory | `Make the <directory> at the <path: "./out">.` |
 | **Copy** | OWN | Copy file/directory | `Copy the <file: "./a.txt"> to the <destination: "./b.txt">.` |
 | **Move** | OWN | Move/rename file | `Move the <file: "./old.txt"> to the <destination: "./new.txt">.` |
@@ -41,6 +45,9 @@ Complete reference for all built-in actions in ARO.
 | **Send** | EXPORT | Send to destination | `Send the <email> to the <recipient>.` |
 | **Emit** | EXPORT | Emit domain event | `Emit a <UserCreated: event> with <user>.` |
 | **Publish** | EXPORT | Make globally available | `Publish as <config> <settings>.` |
+| **Commit** | EXPORT | Create a Git commit | `Commit the <commit> to the <git> with "feat: add login flow".` |
+| **Push** | EXPORT | Push to a Git remote | `Push the <result> to the <git>.` |
+| **Tag** | EXPORT | Create a Git tag | `Tag the <release> for the <git> with "v1.0.0".` |
 | **Notify** | EXPORT | Send notification | `Notify the <alert> to the <admin>.` |
 | **Delete** | EXPORT | Remove data | `Delete the <user> from the <users> where id = <id>.` |
 | **Start** | SERVICE | Start a service | `Start the <http-server> with <contract>.` |
@@ -128,11 +135,12 @@ Extract the <selection: 0,3,7> from the <list>.
 
 ### Retrieve
 
-Fetches data from a repository.
+Fetches data from a repository or from the `<git>` system object.
 
 **Syntax:**
 ```aro
 Retrieve the <result> from the <repository> [where <condition>].
+Retrieve the <status|log|branch> from the <git>.
 ```
 
 **Examples:**
@@ -141,7 +149,14 @@ Retrieve the <user> from the <user-repository>.
 Retrieve the <user> from the <user-repository> where id = <user-id>.
 Retrieve the <orders> from the <order-repository> where status = "pending".
 Retrieve the <products> from the <repository> where category = <cat> and active = true.
+
+(* Git: status / log / branch *)
+Retrieve the <status> from the <git>.
+Retrieve the <log>    from the <git>.
+Retrieve the <branch> from the <git>.
 ```
+
+See [Guide-Git](Guide-Git) for the full Git surface.
 
 **Valid Prepositions:** `from`
 
@@ -508,6 +523,46 @@ Split the <sections> from the <text> by /SECTION/i.
 - Supports regex flags: `i` (case-insensitive), `s` (dotall), `m` (multiline)
 
 **Valid Prepositions:** `from` (with `by` clause)
+
+---
+
+### Update
+
+Modifies fields on an existing object. Supports both single-field syntax (via the qualifier on the target) and multi-field syntax (via the `with` clause).
+
+**Syntax:**
+```aro
+(* Single-field: qualifier on the target picks the field *)
+Update the <object: field> with <value>.
+
+(* Multi-field: object literal with one or more field assignments *)
+Update the <object> with { field1: <expr1>, field2: <expr2>, ... }.
+```
+
+**Examples:**
+```aro
+(* Single-field *)
+Update the <user: name>  with "Alice".
+Update the <user: email> with <new-email>.
+
+(* Multi-field — set several fields at once (ARO-0004) *)
+Update the <user> with {
+    name:  "Alice",
+    email: <new-email>,
+    role:  "admin"
+}.
+
+(* Multi-field with computed values *)
+Update the <order> with {
+    status:    "shipped",
+    shippedAt: <now>,
+    tracking:  <tracking-id>
+}.
+```
+
+The multi-field form is preferred when more than one field changes; it produces a single binding update and reads more naturally than a sequence of single-field `Update` statements.
+
+**Valid Prepositions:** `with`
 
 ---
 
@@ -1321,6 +1376,153 @@ The `Keepalive` action blocks execution until a shutdown signal is received (SIG
 
 ---
 
+## GIT Actions
+
+Git actions operate on the `<git>` system object. With no qualifier, `<git>` refers to the current working directory; with a string qualifier (`<git: "/path">`) it points at an explicit repository. Mutating actions emit Git events (`git.commit`, `git.push`, `git.pull`, `git.checkout`, `git.tag`, `git.clone`). See [Guide-Git](Guide-Git) and [ARO-0080](https://github.com/arolang/aro/blob/main/Proposals/ARO-0080-git-actions.md).
+
+### Stage
+
+Stages files for the next Git commit.
+
+**Syntax:**
+```aro
+Stage the <files> to the <git> with <pathspec>.
+```
+
+**Examples:**
+```aro
+Stage the <files> to the <git> with ".".
+Stage the <files> to the <git> with "src/main.aro".
+Stage the <files> to the <git> with ["a.txt", "b.txt"].
+```
+
+**Valid Prepositions:** `to`, `for`
+
+---
+
+### Commit
+
+Creates a Git commit. Returns a commit object (`hash`, `short`, `message`, `author`) and emits `git.commit`.
+
+**Syntax:**
+```aro
+Commit the <result> to the <git> with <message>.
+```
+
+**Examples:**
+```aro
+Commit the <commit> to the <git> with "feat: add login flow".
+```
+
+**Valid Prepositions:** `to`, `with`
+
+---
+
+### Push
+
+Pushes local commits to the remote (shells out to the `git` CLI). Emits `git.push`.
+
+**Syntax:**
+```aro
+Push the <result> to the <git> [with <ref>].
+```
+
+**Examples:**
+```aro
+Push the <result> to the <git>.
+```
+
+**Valid Prepositions:** `to`, `with`
+
+---
+
+### Pull
+
+Fetches and merges from the remote (shells out to the `git` CLI). Emits `git.pull`.
+
+**Syntax:**
+```aro
+Pull the <result> from the <git>.
+```
+
+**Examples:**
+```aro
+Pull the <updates> from the <git>.
+```
+
+**Valid Prepositions:** `from`
+
+---
+
+### Clone
+
+Clones a remote repository (shells out to the `git` CLI). Emits `git.clone`.
+
+**Syntax:**
+```aro
+Clone the <result> from the <git> with { url: <url>, path: <path> [, branch: <ref>] }.
+```
+
+**Examples:**
+```aro
+Clone the <repo> from the <git> with {
+    url: "https://github.com/user/repo.git",
+    path: "./cloned"
+}.
+
+Clone the <repo> from the <git> with {
+    url: "https://github.com/user/repo.git",
+    path: "./cloned",
+    branch: "main"
+}.
+```
+
+**Valid Prepositions:** `from`, `with`
+
+---
+
+### Checkout
+
+Switches branches. Emits `git.checkout`.
+
+**Syntax:**
+```aro
+Checkout the <result> from the <git> with <ref>.
+```
+
+**Examples:**
+```aro
+Checkout the <branch> from the <git> with "feature/new".
+Checkout the <branch> from the <git> with "main".
+```
+
+**Valid Prepositions:** `from`, `to`, `with`
+
+---
+
+### Tag
+
+Creates a Git tag at the current commit. Emits `git.tag`.
+
+**Syntax:**
+```aro
+Tag the <result> for the <git> with <name-or-object>.
+```
+
+**Examples:**
+```aro
+Tag the <release> for the <git> with "v1.0.0".
+
+Tag the <release> for the <git> with {
+    name: "v1.0.0",
+    message: "First stable release"
+}.
+```
+
+**Valid Prepositions:** `for`, `with`
+
+---
+
 ## Action Summary Table
 
 | Action | Role | Prepositions |
@@ -1375,3 +1577,10 @@ The `Keepalive` action blocks execution until a shutdown signal is received (SIG
 | When | TEST | - |
 | Then | TEST | - |
 | Assert | TEST | equals, contains |
+| Stage | GIT | to, for |
+| Commit | GIT | to, with |
+| Push | GIT | to, with |
+| Pull | GIT | from |
+| Clone | GIT | from, with |
+| Checkout | GIT | from, to, with |
+| Tag | GIT | for, with |

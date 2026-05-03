@@ -166,11 +166,21 @@ Read the <settings> from "./config.yaml".
 
 ### Bypassing Format Detection
 
-Use the `String` qualifier to read raw content without parsing:
+Use a `raw` (or `String`) qualifier on the *result* to read content without parsing:
 
 ```aro
-(* Read as raw string, no JSON parsing *)
+(* Preferred: <name: raw> *)
+Read the <raw-json: raw>    from "./data.json".
+
+(* Equivalent: <name: String> (legacy <name: as string> also works) *)
 Read the <raw-json: String> from "./data.json".
+```
+
+You can also pin a specific format with a format qualifier (`json`, `yaml`, `csv`, `xml`, `toml`, `tsv`, `markdown`, `html`, `text`, `sql`, `log`, `env`, `binary`):
+
+```aro
+(* Force YAML parsing even though the extension is .txt *)
+Read the <config: yaml> from "./settings.txt".
 ```
 
 ### CSV/TSV Options

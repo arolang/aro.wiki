@@ -97,6 +97,7 @@ Every plugin requires a `plugin.yaml` manifest:
 ```yaml
 name: my-plugin
 version: 1.0.0
+handle: MyPlugin           # PascalCase namespace (canonical, ARO-0095)
 description: "Plugin description"
 author: "Author Name"
 license: MIT
@@ -124,7 +125,47 @@ dependencies:
 |-------|-------------|
 | `name` | Plugin name (lowercase, hyphens allowed) |
 | `version` | Semantic version (e.g., "1.0.0") |
+| `handle` | PascalCase namespace exposed to ARO code (e.g., `Collections`, `Markdown`). Actions and qualifiers are accessed as `Handle.Verb` and `value: handle.qualifier` respectively. |
 | `provides` | List of components this plugin provides |
+
+### The `handle:` Field
+
+The root-level `handle:` field is the canonical way to declare the namespace under which a plugin's actions and qualifiers are exposed to ARO code (ARO-0095).
+
+```yaml
+name: plugin-collection
+version: 1.0.0
+handle: Collections        # PascalCase root-level handle
+provides:
+  - type: swift-plugin
+    path: Sources/
+```
+
+With the manifest above, ARO code accesses the plugin like this:
+
+```aro
+(* Qualifiers — handle.qualifier (lowercase qualifier name) *)
+Compute the <random: Collections.pick-random> from the <items>.
+Compute the <sorted: Collections.sort>        from the <numbers>.
+
+(* Actions — Handle.Verb *)
+Markdown.ToHTML the <html> from the <markdown>.
+```
+
+**Legacy fallback (`handler:` inside `provides:`):**
+
+```yaml
+provides:
+  - type: swift-plugin
+    path: Sources/
+    handler: collections   # deprecated — emits a warning
+```
+
+The legacy `handler:` field still works but is deprecated. Migrate to root-level `handle:`. The two are equivalent except that:
+- Root-level `handle:` is **PascalCase** (`Collections`)
+- Legacy nested `handler:` is **lowercase** (`collections`)
+
+Qualifier *names* themselves are still declared in the plugin's `aro_plugin_info()` JSON without any namespace prefix. The runtime registers them as `<handle>.<qualifier>` automatically.
 
 ### Provide Types
 
