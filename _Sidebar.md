@@ -57,4 +57,5 @@
 ### Extending ARO
 - [Package Manager](Guide-Package-Manager)
 - [Action Developer Guide](Action-Developer-Guide)
+- [User-Defined Actions](Guide-User-Defined-Actions)
 - [Editor & AI Tooling Discovery](Guide-IDE-Tooling)
