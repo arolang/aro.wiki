@@ -59,3 +59,9 @@
 - [Action Developer Guide](Action-Developer-Guide)
 - [User-Defined Actions](Guide-User-Defined-Actions)
 - [Editor & AI Tooling Discovery](Guide-IDE-Tooling)
+
+
+---
+
+### Deployment
+- [Linux Deployment (static vs dynamic)](Guide-Linux-Deployment)
