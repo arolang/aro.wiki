@@ -64,7 +64,7 @@ Operations that inherently need the full dataset:
 
 | Operation | ARO spelling | Reason |
 |-----------|--------------|--------|
-| Sort | `Sort the <s> from the <xs> by "field".` | Must see all elements to order them |
+| Sort | `Sort the <s> for the <xs> by "field".` | Must see all elements to order them |
 | GroupBy | `Group the <g> from the <xs> by "field".` | Must collect all elements per group |
 | Distinct | `Compute the <u: unique> from the <xs>.` | Must track all seen elements |
 

@@ -13,7 +13,7 @@ ARO supports these core data operations:
 | **Map** | Transform to a different type | `Map the <summaries> from the <users>.` |
 | **Group** | Partition by a field value | `Group the <status-groups> from the <orders> by "status".` |
 | **Reduce** | Aggregate to a single value | `Reduce the <total> from the <orders> with sum(<amount>).` |
-| **Sort** | Order a collection | `Sort the <ordered> from the <users> by "name".` |
+| **Sort** | Order a collection | `Sort the <ordered> for the <users> by "name".` |
 
 ### Type Annotations (Optional)
 
@@ -255,13 +255,13 @@ equivalent. Sort ascending by default; descending is selected with the
 
 ```aro
 (* Sort a list of objects by a field, ascending *)
-Sort the <alphabetical: List<User>> from the <users> by "name".
+Sort the <alphabetical: List<User>> for the <users> by "name".
 
 (* Descending, spelled after the by target *)
-Sort the <ranked: List<User>> from the <users> by "score" descending.
+Sort the <ranked: descending> for the <users> by "score".
 
 (* A bound string variable names the field dynamically *)
-Sort the <ordered: List<User>> from the <users> by <sort-key>.
+Sort the <ordered: List<User>> for the <users> by <sortkey>.
 
 (* Scalar list — no key needed *)
 Sort the <sorted-numbers> for the <numbers>.
@@ -292,7 +292,7 @@ immutable, each statement produces a new binding that later statements reference
         where <amount> > 1000.
 
     (* Step 2: Sort by amount, largest first *)
-    Sort the <ranked: List<Order>> from the <high-value> by "amount".
+    Sort the <ranked: List<Order>> for the <high-value> by "amount".
 
     (* Step 3: Map to summaries *)
     Map the <summaries: List<OrderSummary>> from the <ranked>.

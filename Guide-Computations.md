@@ -104,7 +104,7 @@ Two shapes are commonly mistaken for qualifiers, and the check-time diagnostic
 names both:
 
 - **Sorting, reversing and element access are actions**, not qualifiers:
-  `Sort the <ranked> from the <users> by "score".`,
+  `Sort the <ranked> for the <users> by "score".`,
   `Reverse the <backwards> for the <items>.`,
   `Extract the <first-item: first> from the <items>.`
 - **A result *type* uses `as`**, because the qualifier slot selects an

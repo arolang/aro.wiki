@@ -40,7 +40,7 @@ group actions by domain (Terminal, File, Git, Test) for discoverability.
 | **Reduce** | OWN | Aggregate collection | `Reduce the <total> as Float from the <items> with sum(<amount>).` |
 | **Reverse** | OWN | Reverse a collection | `Reverse the <backwards> for the <items>.` |
 | **Group** | OWN | Partition collection by field | `Group the <status-groups> from the <orders> by "status".` |
-| **Sort** | OWN | Order collection | `Sort the <ranked> from the <users> by "score" descending.` |
+| **Sort** | OWN | Order collection | `Sort the <ranked: descending> for the <users> by "score".` |
 | **Split** | OWN | Split string by regex | `Split the <parts> from the <string> by /,/.` |
 | **Join** | OWN | Join a collection into a string | `Join the <sentence> from the <words>.` |
 | **Merge** | OWN | Combine data | `Merge the <existing-user> with <update-data>.` |
@@ -440,7 +440,7 @@ Compute the <slug: lowercase|trim> from the <title>.
 
 Two shapes are commonly mistaken for qualifiers, and the check-time diagnostic
 names both: sorting, reversing and element access are *actions*
-(`Sort the <s> from the <x> by "name".`, `Reverse the <r> for the <x>.`,
+(`Sort the <s> for the <x> by "name".`, `Reverse the <r> for the <x>.`,
 `Extract the <f: first> from the <x>.`), and a result *type* uses `as`
 (`Compute the <n> as Float from <s>.`) because the qualifier slot selects an
 operation, not a type.
@@ -575,9 +575,9 @@ Sort the <result> for the <numbers>.
 Sort the <result: descending> for the <numbers>.
 
 (* Record list — the key field is required *)
-Sort the <result> from the <records> by "field".
-Sort the <result> from the <records> by <field-name>.
-Sort the <result> from the <records> by "field" descending.
+Sort the <result> for the <records> by "field".
+Sort the <result> for the <records> by <fieldname>.
+Sort the <result: descending> for the <records> by "field".
 ```
 
 **Examples:**
@@ -586,8 +586,8 @@ Create the <numbers> with [5, 2, 8].
 Sort the <ascending-numbers> for the <numbers>.        (* [2, 5, 8] *)
 Sort the <descending-numbers: descending> for the <numbers>.  (* [8, 5, 2] *)
 
-Sort the <alphabetical> from the <users> by "name".
-Sort the <ranked> from the <users> by "score" descending.
+Sort the <alphabetical> for the <users> by "name".
+Sort the <ranked: descending> for the <users> by "score".
 ```
 
 In the `by <name>` form, a *bound* string variable names the field dynamically;
