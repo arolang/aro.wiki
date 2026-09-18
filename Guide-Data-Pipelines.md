@@ -1,65 +1,65 @@
 # Data Pipelines
 
-ARO provides a map/reduce style data pipeline for filtering, transforming, and aggregating collections. All operations are type-safe, with results typed via OpenAPI schemas.
+ARO provides a map/reduce style data pipeline for filtering, transforming, and aggregating collections. Results can be typed via OpenAPI schemas.
 
 ## Pipeline Operations
 
-ARO supports four core data operations:
+ARO supports these core data operations:
 
 | Operation | Purpose | Example |
 |-----------|---------|---------|
-| **Retrieve** | Retrieve and filter data | `Retrieve the <users> from the <repository>...` |
-| **Filter** | Filter existing collection | `Filter the <active> from the <users>...` |
-| **Map** | Transform to different type | `Map the <summaries> from the <users>.` |
-| **Reduce** | Aggregate to single value | `Reduce the <total> from the <orders> with sum(<amount>).` |
+| **Fetch** | Retrieve and filter into a typed collection | `Fetch the <active> from the <users> where <status> is "active".` |
+| **Filter** | Filter an existing collection | `Filter the <active> from the <users> where <status> is "active".` |
+| **Map** | Transform to a different type | `Map the <summaries> from the <users>.` |
+| **Group** | Partition by a field value | `Group the <status-groups> from the <orders> by "status".` |
+| **Reduce** | Aggregate to a single value | `Reduce the <total> from the <orders> with sum(<amount>).` |
+| **Sort** | Order a collection | `Sort the <ordered> from the <users> by "name".` |
 
 ### Type Annotations (Optional)
 
-Type annotations are **optional** since ARO infers result types. When needed, use `as Type` after the result:
+Type annotations are **optional** since ARO infers result types. When needed, use the colon syntax inside the result specifier:
 
 ```aro
 (* Without type annotation - inferred *)
 Filter the <active-users> from the <users> where <active> is true.
 
 (* With explicit type annotation *)
-Filter the <active-users> as List<User> from the <users> where <active> is true.
-
-(* Alternative colon syntax also works *)
 Filter the <active-users: List<User>> from the <users> where <active> is true.
 ```
 
-See the [Type System Specification](https://github.com/KrisSimon/aro/blob/main/Proposals/ARO-0003-type-system.md) for details.
+See the [Type System Specification](https://github.com/arolang/aro/blob/main/Proposals/ARO-0003-type-system.md) for details.
 
 ---
 
-## Retrieve
+## Fetch
 
-Retrieves data from repositories with optional filtering, sorting, and pagination.
+Retrieves and filters data into a typed collection.
 
 ```aro
-(* Basic retrieve *)
-Retrieve the <users: List<User>> from the <user-repository>.
+(* Basic *)
+Fetch the <users: List<User>> from the <all-users>.
 
 (* With filter *)
-Retrieve the <active-users: List<User>> from the <users>
+Fetch the <active-users: List<User>> from the <all-users>
     where <status> is "active".
-
-(* With sorting *)
-Retrieve the <recent-users: List<User>> from the <users>
-    order by <created-at> desc.
-
-(* With pagination *)
-Retrieve the <page: List<User>> from the <users>
-    order by <name> asc
-    limit 20
-    offset 40.
-
-(* Combined *)
-Retrieve the <top-customers: List<User>> from the <users>
-    where <tier> is "premium"
-    order by <total-purchases> desc
-    limit 10.
 ```
+
+> **Repositories** are addressed globally by name. When retrieving from a
+> repository, use the `Retrieve` action with a **bracketed** `where` clause:
+>
+> ```aro
+> Retrieve the <user> from the <user-repository> where <id> is <userId>.
+> ```
+>
+> A repository `Retrieve` with a *single* non-equality predicate currently
+> matches on equality regardless of the operator
+> ([#565](https://git.ausdertechnik.de/arolang/aro/-/issues/565)). Until that
+> lands, retrieve and then `Filter`:
+>
+> ```aro
+> Retrieve the <all-orders> from the <order-repository>.
+> Filter the <high-value> from the <all-orders> where <amount> > 1000.
+> ```
 
 ---
 
@@ -75,10 +75,6 @@ Filter the <admins: List<User>> from the <users>
 (* Filter by comparison *)
 Filter the <high-value: List<Order>> from the <orders>
     where <amount> > 1000.
-
-(* Filter with multiple conditions *)
-Filter the <active-premium: List<User>> from the <users>
-    where <status> is "active" and <tier> is "premium".
 ```
 
 ### Comparison Operators
@@ -88,13 +84,41 @@ Filter the <active-premium: List<User>> from the <users>
 | `is`, `=` | Equality | `<status> is "active"` |
 | `is not`, `!=` | Inequality | `<role> is not "guest"` |
 | `>`, `>=`, `<`, `<=` | Comparison | `<age> >= 18` |
-| `in` | Set membership | `<status> in ["a", "b"]` |
+| `in` | Set membership | `<status> in "a,b"` |
 | `not in` | Set exclusion | `<status> not in <excluded>` |
-| `between` | Range | `<price> between 10 and 100` |
 | `contains` | Substring | `<name> contains "test"` |
-| `starts with` | Prefix match | `<email> starts with "admin"` |
-| `ends with` | Suffix match | `<file> ends with ".pdf"` |
 | `matches` | Regex pattern | `<email> matches /^admin@/i` |
+
+### Chaining Conditions
+
+Predicates chain with `and` and `or` inside one `where` clause; `and` binds
+tighter, and parentheses group explicitly (ARO-0018 §2.2):
+
+```aro
+Filter the <active-premium: List<User>> from the <users>
+    where <status> is "active" and <tier> is "premium".
+
+Filter the <reachable: List<User>> from the <users>
+    where (<status> is "active" or <status> is "trial") and <verified> is true.
+```
+
+`between lo and hi` is inclusive; the `and` after `lo` belongs to `between`, so
+the predicate still chains:
+
+```aro
+Filter the <mid-range: List<Order>> from the <orders>
+    where <amount> between 100 and 500 and <status> is "paid".
+```
+
+Chaining separate `Filter` statements still works, and is worth reaching for
+when you want to name and inspect an intermediate stage:
+
+```aro
+Filter the <active: List<User>> from the <users>
+    where <status> is "active".
+Filter the <active-premium: List<User>> from the <active>
+    where <tier> is "premium".
+```
 
 ### Set Membership with `in` and `not in`
 
@@ -117,10 +141,6 @@ The `matches` operator supports regex literals with flags:
 (* Filter users with admin emails *)
 Filter the <admins: List<User>> from the <users>
     where <email> matches /^admin@|@admin\./i.
-
-(* Filter valid email addresses *)
-Filter the <valid-emails: List<User>> from the <users>
-    where <email> matches /^[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i.
 ```
 
 ---
@@ -137,8 +157,9 @@ Map the <summaries: List<UserSummary>> from the <users>.
 **Requirements:**
 - Target type must be defined in `openapi.yaml` components/schemas
 - Fields with matching names are automatically copied
-- Missing optional fields are omitted
-- Missing required fields cause an error
+- Missing optional fields are omitted; missing required fields cause an error
+
+Used without a target schema, `Map` passes the collection through unchanged.
 
 ### Example Types
 
@@ -153,7 +174,6 @@ components:
         name: { type: string }
         email: { type: string }
         password-hash: { type: string }
-        created-at: { type: string }
 
     UserSummary:
       type: object
@@ -164,6 +184,17 @@ components:
 ```
 
 When mapping `List<User>` to `List<UserSummary>`, only `id`, `name`, and `email` are copied. Sensitive fields like `password-hash` are excluded.
+
+---
+
+## Group
+
+Partitions a collection into a dictionary mapping each unique field value to an array of items with that value.
+
+```aro
+Group the <status-groups> from the <orders> by "status".
+(* Result: { "active": [...], "pending": [...], "cancelled": [...] } *)
+```
 
 ---
 
@@ -187,10 +218,15 @@ Reduce the <avg-price: Float> from the <products>
 (* Min/Max *)
 Reduce the <highest-score: Float> from the <scores>
     with max(<value>).
+```
 
-(* With filter *)
-Reduce the <pending-count: Integer> from the <orders>
-    where <status> is "pending"
+A `Reduce` statement takes **either** a `where` clause **or** a `with`
+aggregate — not both. To aggregate a subset, filter first:
+
+```aro
+Filter the <pending: List<Order>> from the <orders>
+    where <status> is "pending".
+Reduce the <pending-count: Integer> from the <pending>
     with count().
 ```
 
@@ -203,37 +239,74 @@ Reduce the <pending-count: Integer> from the <orders>
 | `avg(field)` | Average of numeric field | `with avg(<price>)` |
 | `min(field)` | Minimum value | `with min(<date>)` |
 | `max(field)` | Maximum value | `with max(<score>)` |
-| `first()` | First element | `with first()` |
-| `last()` | Last element | `with last()` |
+| `first(field)` | First value in order | `with first(<amount>)` |
+| `last(field)` | Last value in order | `with last(<amount>)` |
+
+For arrays of plain numbers, the aggregate functions can be called without a
+field argument (e.g. `with sum()`, `with avg()`).
+
+---
+
+## Sort
+
+The `Sort` action orders a collection. Verbs `Sort`, `Order`, and `Arrange` are
+equivalent. Sort ascending by default; descending is selected with the
+`descending` qualifier on the result.
+
+```aro
+(* Sort a list of objects by a field, ascending *)
+Sort the <alphabetical: List<User>> from the <users> by "name".
+
+(* Descending, spelled after the by target *)
+Sort the <ranked: List<User>> from the <users> by "score" descending.
+
+(* A bound string variable names the field dynamically *)
+Sort the <ordered: List<User>> from the <users> by <sort-key>.
+
+(* Scalar list — no key needed *)
+Sort the <sorted-numbers> for the <numbers>.
+Sort the <top-scores: descending> for the <scores>.
+```
+
+**A list of records must carry a `by` clause.** Sorting one without a key is an
+error naming the contract, not a silent pass-through — the statement used to
+bind the input untouched, so an `aro check`-green program returned unsorted
+results (GitLab #491). A missing field, mixed key types, and unsortable values
+all fail the same way. Field values must be uniformly numeric or uniformly
+strings; the sort is stable.
+
+> **Note:** SQL-style `order by ... asc/desc`, `limit`, and `offset` clauses are
+> not part of the current parser. Use the `Sort` action for ordering.
 
 ---
 
 ## Pipeline Composition
 
-Chain operations to build complex data transformations:
+Chain operations to build complex data transformations. Because ARO variables are
+immutable, each statement produces a new binding that later statements reference:
 
 ```aro
 (Generate Report: Analytics) {
-    (* Step 1: Retrieve recent orders *)
-    Retrieve the <recent-orders: List<Order>> from the <orders>
-        where <created-at> > now().minus(30.days)
-        order by <created-at> desc.
-
-    (* Step 2: Filter high-value orders *)
-    Filter the <high-value: List<Order>> from the <recent-orders>
+    (* Step 1: Filter recent, high-value orders *)
+    Filter the <high-value: List<Order>> from the <orders>
         where <amount> > 1000.
 
-    (* Step 3: Map to summaries *)
-    Map the <summaries: List<OrderSummary>> from the <high-value>.
+    (* Step 2: Sort by amount, largest first *)
+    Sort the <ranked: List<Order>> from the <high-value> by "amount".
 
-    (* Step 4: Calculate total *)
+    (* Step 3: Map to summaries *)
+    Map the <summaries: List<OrderSummary>> from the <ranked>.
+
+    (* Step 4: Aggregate *)
     Reduce the <total: Float> from the <high-value>
         with sum(<amount>).
+    Reduce the <count: Integer> from the <high-value>
+        with count().
 
     Return an <OK: status> with {
         orders: <summaries>,
         total: <total>,
-        count: <high-value>.count()
+        count: <count>
     }.
 }
 ```
@@ -244,7 +317,7 @@ Chain operations to build complex data transformations:
 
 **ARO automatically detects pipelines without requiring explicit operators like `|>`.**
 
-The runtime recognizes data flow chains through immutable variable dependencies, providing all the benefits of pipeline operators without new syntax.
+The runtime recognizes data flow chains through immutable variable dependencies, providing the benefits of pipeline operators without new syntax.
 
 ### How It Works
 
@@ -263,16 +336,6 @@ Runtime automatically recognizes the dependency chain:
 transactions → current-year → high-value → completed → electronics
 ```
 
-### Why Not Use `|>` Operator?
-
-| Aspect | Explicit `|>` Operator | ARO Automatic Detection |
-|--------|----------------------|-------------------------|
-| **Syntax** | New operator to learn | Natural language (no change) |
-| **Debugging** | Hard (no variable names) | Easy (named variables) |
-| **Error messages** | "Pipeline failed at step 3" | "Cannot filter <completed> from <high-value>" |
-| **Backward compat** | Breaking change | Transparent |
-| **Inspection** | Requires special syntax | `Log <current-year> to <console>.` |
-
 ### Benefits of Named Pipelines
 
 With named intermediate values, you can:
@@ -286,14 +349,7 @@ Filter the <high-value> from <current-year> where <amount> > 500.
 Log <high-value> to the <console>.  (* Debug: see high-value data *)
 ```
 
-**2. Get clear error messages that reference specific variables:**
-```
-Error: Cannot filter the completed from the high-value where status = "completed"
-  Variable: <high-value>
-  Location: analytics.aro:15
-```
-
-**3. Reuse intermediate results for multiple operations:**
+**2. Reuse intermediate results for multiple operations:**
 ```aro
 Filter the <active-orders> from <orders> where <status> = "active".
 
@@ -313,58 +369,13 @@ The runtime applies several optimizations based on detected patterns:
 | **Multiple aggregations** | Aggregation fusion (single pass) | O(k accumulators) |
 | **Fan-out** | Stream tee with bounded buffer | O(buffer size) |
 
-See the [Streaming Execution Guide](Guide-Streaming-Execution) for complete details on how ARO optimizes pipelines.
+See the [Streaming Execution Guide](Guide-Streaming-Execution) for details on how ARO optimizes pipelines.
 
 ### Resources
 
-- **Proposal**: [ARO-0067 - Automatic Pipeline Detection](https://github.com/KrisSimon/aro/blob/main/Proposals/ARO-0067-automatic-pipeline-detection.md)
-- **Related**: [ARO-0051 - Streaming Execution](https://github.com/KrisSimon/aro/blob/main/Proposals/ARO-0051-streaming-execution.md)
-- **Examples**: `Examples/DataPipeline/`, `Examples/StreamingPipeline/`
-
----
-
-## Sorting
-
-Sort results by one or more fields:
-
-```aro
-(* Single field, ascending *)
-Retrieve the <users: List<User>> from the <repository>
-    order by <name> asc.
-
-(* Single field, descending *)
-Retrieve the <recent: List<Order>> from the <orders>
-    order by <created-at> desc.
-
-(* Multiple fields *)
-Retrieve the <products: List<Product>> from the <catalog>
-    order by <category> asc, <price> desc.
-```
-
----
-
-## Pagination
-
-Limit results with offset for pagination:
-
-```aro
-(* First page: items 1-20 *)
-Retrieve the <page1: List<User>> from the <users>
-    order by <name> asc
-    limit 20.
-
-(* Second page: items 21-40 *)
-Retrieve the <page2: List<User>> from the <users>
-    order by <name> asc
-    limit 20
-    offset 20.
-
-(* Third page: items 41-60 *)
-Retrieve the <page3: List<User>> from the <users>
-    order by <name> asc
-    limit 20
-    offset 40.
-```
+- **Proposal**: [ARO-0086 - Automatic Pipeline Detection](https://github.com/arolang/aro/blob/main/Proposals/ARO-0086-automatic-pipeline-detection.md)
+- **Related**: [ARO-0018 - Data Pipelines](https://github.com/arolang/aro/blob/main/Proposals/ARO-0018-query-language.md), [ARO-0051 - Streaming Execution](https://github.com/arolang/aro/blob/main/Proposals/ARO-0051-streaming-execution.md)
+- **Examples**: `Examples/DataPipeline/`, `Examples/GroupDemo/`, `Examples/SortExample/`, `Examples/StreamingPipeline/`
 
 ---
 
@@ -389,7 +400,6 @@ components:
         amount: { type: number }
         status: { type: string }
         region: { type: string }
-        created-at: { type: string, format: date-time }
       required: [id, customer-id, amount, status]
 
     OrderSummary:
@@ -412,30 +422,25 @@ components:
 
 (* Analytics report generation *)
 (Generate Report: Order Analytics) {
-    (* Retrieve recent orders *)
-    Retrieve the <recent: List<Order>> from the <orders>
-        where <created-at> > now().minus(30.days)
-        order by <created-at> desc.
-
-    (* Calculate metrics *)
-    Reduce the <total-revenue: Float> from the <recent>
+    (* Aggregate over all orders *)
+    Reduce the <total-revenue: Float> from the <orders>
         with sum(<amount>).
 
-    Reduce the <order-count: Integer> from the <recent>
+    Reduce the <order-count: Integer> from the <orders>
         with count().
 
-    Reduce the <avg-order: Float> from the <recent>
+    Reduce the <avg-order: Float> from the <orders>
         with avg(<amount>).
 
-    (* Filter pending orders *)
-    Filter the <pending: List<Order>> from the <recent>
+    (* Filter pending orders, then count them *)
+    Filter the <pending: List<Order>> from the <orders>
         where <status> is "pending".
 
     Reduce the <pending-count: Integer> from the <pending>
         with count().
 
     (* Map to summaries for response *)
-    Map the <summaries: List<OrderSummary>> from the <recent>.
+    Map the <summaries: List<OrderSummary>> from the <orders>.
 
     Return an <OK: status> with {
         orders: <summaries>,
@@ -455,7 +460,7 @@ components:
 
 ARO's data pipelines follow these principles:
 
-1. **Type-First**: All results are typed via OpenAPI schemas
+1. **Type-First**: Results can be typed via OpenAPI schemas
 2. **No SQL Complexity**: No JOINs, subqueries, or CTEs
 3. **Pipeline Style**: Chain simple operations for complex transformations
 4. **Predictable Performance**: Simple operations with clear cost

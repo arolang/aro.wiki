@@ -107,7 +107,7 @@ paths:
 (* GET /users/{id} *)
 (getUser: User API) {
     Extract the <user-id> from the <pathParameters: id>.
-    Retrieve the <user> from the <user-repository> where id = <user-id>.
+    Retrieve the <user> from the <user-repository> where <id> is <user-id>.
     Return an <OK: status> with <user>.
 }
 
@@ -115,19 +115,22 @@ paths:
 (updateUser: User API) {
     Extract the <user-id> from the <pathParameters: id>.
     Extract the <updates> from the <request: body>.
-    Retrieve the <user> from the <user-repository> where id = <user-id>.
-    Transform the <updated-user> from the <user> with <updates>.
-    Store the <updated-user> into the <user-repository>.
-    Return an <OK: status> with <updated-user>.
+    Update the <updates> into the <user-repository> where <id> is <user-id>.
+    Retrieve the <user> from the <user-repository> where <id> is <user-id>.
+    Return an <OK: status> with <user>.
 }
 
 (* DELETE /users/{id} *)
 (deleteUser: User API) {
     Extract the <user-id> from the <pathParameters: id>.
-    Delete the <user> from the <user-repository> where id = <user-id>.
+    Delete the <user> from the <user-repository> where <id> is <user-id>.
     Return a <NoContent: status> for the <deletion>.
 }
 ```
+
+`Update … into … where` patches a stored record in place. Merging a patch onto a
+value you are already holding is `Merge the <updated-user: user> with <updates>.`
+— `Transform … with` ignores its `with` clause and returns the value unchanged.
 
 #### Path Parameters
 
@@ -139,48 +142,88 @@ Access path parameters via `<pathParameters: name>`:
     Extract the <user-id> from the <pathParameters: userId>.
     Extract the <order-id> from the <pathParameters: orderId>.
     Retrieve the <order> from the <order-repository>
-        where userId = <user-id> and id = <order-id>.
+        where <userId> == <user-id> and <id> == <order-id>.
     Return an <OK: status> with <order>.
 }
 ```
 
 ### Event Handlers
 
-Feature sets with "Handler" in the business activity respond to events:
+Feature sets with `Handler` in the business activity respond to events.
+
+**Domain events** use `{EventName} Handler` and are raised by an `Emit`
+somewhere else in the application:
 
 ```aro
-(* Handle file system events *)
-(Process Upload: FileCreated Handler) {
+(* Raised by: Emit a <UserCreated: event> with <user>. *)
+(Send Welcome Email: UserCreated Handler) {
+    Extract the <user> from the <event: user>.
+    Send the <welcome-email> to the <user: email>.
+    Return an <OK: status> for the <notification>.
+}
+```
+
+The payload fields are named after what the `Emit` passed: `Emit … with <user>.`
+gives `<event: user>`, and `Emit … with { user: <buyer> }.` gives `<event: user>`
+too. Nothing emits an event on your behalf — storing a record does **not** raise
+a `UserCreated`.
+
+**File and socket events** are different: they use the fixed activities
+`File Event Handler` and `Socket Event Handler`, and the runtime picks which
+event a handler subscribes to from words in the **feature set name**.
+
+```aro
+(* File events. Name must contain "created", "modified" or "deleted". *)
+(Process Created Upload: File Event Handler) {
     Extract the <path> from the <event: path>.
     Read the <content> from the <file: path>.
-    Transform the <processed> from the <content>.
-    Store the <processed> into the <processed-repository>.
+    Store the <content> into the <processed-repository>.
     Return an <OK: status> for the <processing>.
 }
 
-(* Handle socket events *)
-(Echo Data: DataReceived Handler) {
-    Extract the <data> from the <event: data>.
-    Extract the <connection> from the <event: connection>.
-    Send the <data> to the <connection>.
-    Return an <OK: status> for the <echo>.
+(* Socket events. Name must contain "connect", "disconnect",
+   or one of "data" / "message" / "received". *)
+(Handle Data Received: Socket Event Handler) {
+    Extract the <received-data> from the <packet: buffer>.
+    Extract the <client> from the <packet: connection>.
+    Send the <received-data> to the <client>.
+    Return an <OK: status> for the <packet>.
 }
 ```
+
+A `File Event Handler` named `Process Upload` — with none of those words in it —
+compiles, passes `aro check`, and silently subscribes to nothing.
+
+| Activity | Name must contain | Payload |
+|----------|-------------------|---------|
+| `File Event Handler` | `created` / `modified` / `deleted` | `<event: path>` |
+| `Socket Event Handler` | `connect` | `<connection: id>`, `<connection: remoteAddress>` |
+| `Socket Event Handler` | `disconnect` | `<event: connectionId>`, `<event: reason>` |
+| `Socket Event Handler` | `data` / `message` / `received` | `<packet: buffer>`, `<packet: connection>` |
+| `{EventName} Handler` | — | whatever the `Emit` passed |
 
 ## Feature Set Execution
 
 ### Triggering
 
-Feature sets are **never called directly**. They're triggered by:
+Feature sets are normally **not called directly**. They're triggered by:
 
 1. **Application start**: `Application-Start` runs once at startup
 2. **HTTP requests**: Route handlers match incoming requests via operationId
-3. **Events**: Event handlers respond to file/socket events
+3. **Events**: Event handlers respond to file/socket/domain events
 4. **Application shutdown**: `Application-End` runs during shutdown
+
+The one exception is a feature set whose business activity is `Action` — that
+one is callable as `Application.<Name>` from anywhere. See
+[User-Defined Actions](Guide-User-Defined-Actions).
+
+A feature set whose activity matches none of these is **dead code**: nothing
+ever triggers `(Load Defaults: Initialization)`, so its statements never run and
+anything it publishes is never published.
 
 ### Execution Flow
 
-Within a feature set, statements execute sequentially:
+Statements *start* in source order, and you read a feature set top to bottom:
 
 ```aro
 (createOrder: Order Management) {
@@ -188,7 +231,7 @@ Within a feature set, statements execute sequentially:
     Extract the <order-data> from the <request: body>.
 
     (* 2. Validate *)
-    Validate the <order-data> for the <order-schema>.
+    Validate the <order-valid> for <order-data>.
 
     (* 3. Create order *)
     Create the <order> with <order-data>.
@@ -201,6 +244,14 @@ Within a feature set, statements execute sequentially:
 }
 ```
 
+They do not all *finish* in that order. A value-producing action returns a
+future and the program waits for it at the first read of its result, so
+independent statements overlap. Effects — `Log`, `Store`, `Emit`, `Send`,
+`Return` — never defer, so anything observable still happens where you wrote it.
+`ARO_NO_DEFER=1` turns the overlap off, which is the quickest way to find out
+whether a bug is ordering-related. See
+[Concurrency](Guide-Concurrency).
+
 ### Early Returns
 
 Use control flow to return early:
@@ -208,13 +259,25 @@ Use control flow to return early:
 ```aro
 (getUser: User API) {
     Extract the <user-id> from the <pathParameters: id>.
-    Retrieve the <user> from the <user-repository> where id = <user-id>.
 
-    Return a <NotFound: status> for the <missing: user> when <user> is empty.
+    (* Guard the input and bail out early *)
+    Return a <BadRequest: status> for the <invalid: request> when <user-id> == "".
 
+    Retrieve the <user> from the <user-repository> where <id> is <user-id>.
     Return an <OK: status> with <user>.
 }
 ```
+
+> A repository `Retrieve` that matches nothing is **not** an error — it binds an
+> empty list, and the handler above answers `200 {"user":[]}`. If a miss should
+> be a 404, say so:
+>
+> ```aro
+> Return a <NotFound: status> for the <user> when <user> is empty.
+> ```
+>
+> Guard with `is empty`, not `is null`. See [Error Handling](Guide-Error-Handling)
+> for what the runtime does raise on its own.
 
 ## Organizing Feature Sets
 
@@ -259,31 +322,47 @@ Group by technical concern:
 
 **events.aro:**
 ```aro
-(Log User Activity: FileCreated Handler) { ... }
-(Process Upload: FileCreated Handler) { ... }
-(Echo Data: DataReceived Handler) { ... }
+(Handle File Created: File Event Handler) { ... }
+(Handle File Deleted: File Event Handler) { ... }
+(Handle Data Received: Socket Event Handler) { ... }
+(Send Welcome Email: UserCreated Handler) { ... }
 ```
 
 ## Cross-File Communication
 
 ### Publishing Variables
 
-Make variables available to other feature sets:
+`Publish as` makes a variable available to other feature sets — but only to
+those that share the **same business activity**. It is not an application-wide
+global.
 
 ```aro
-(* In config.aro *)
-(Load Configuration: Initialization) {
+(* In main.aro *)
+(Application-Start: Settings API) {
     Read the <config: JSON> from the <file: "./config.json">.
     Publish as <app-config> <config>.
-    Return an <OK: status> for the <loading>.
+    Start the <http-server> with <contract>.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
 }
 
-(* In any other file *)
+(* In any other file — same business activity, so <app-config> resolves *)
 (getSettings: Settings API) {
     Extract the <timeout> from the <app-config: timeout>.
     Return an <OK: status> with <timeout>.
 }
 ```
+
+Give the handler a different activity and the request fails with
+
+```
+Variable 'app-config' is not accessible from 'Admin API': it was published in 'Settings API'
+```
+
+Note also that the publisher must actually *run*. A feature set with an activity
+nothing triggers — `(Load Configuration: Initialization)` — never executes, so
+its `Publish as` never happens. Application-wide configuration belongs in
+`Application-Start`.
 
 ### Symbol Lifetime
 
@@ -309,7 +388,7 @@ Each feature set should do one thing well:
 (* Good - focused on one task *)
 (Validate Email Format: Validation) {
     Extract the <email> from the <input: email>.
-    Validate the <email> for the <email-pattern>.
+    Validate the <email-valid> for <email>.
     Return an <OK: status> for the <validation>.
 }
 
@@ -342,7 +421,7 @@ Follow a consistent pattern:
 (featureName: Domain) {
     (* 1. Extract/validate inputs *)
     Extract the <input> from the <source>.
-    Validate the <input> for the <schema>.
+    Validate the <input-valid> for <input>.
 
     (* 2. Business logic *)
     Create the <result> with <input>.

@@ -4,11 +4,12 @@ ARO provides HTTP client capabilities for making requests to external services a
 
 ## Making HTTP Requests
 
-Use the `Request` action to make HTTP requests. The preposition determines the HTTP method:
+Use the `Request` action to make HTTP requests. The preposition picks the default
+method, and a `method:` in the config object overrides it:
 
 - `from` - GET request
 - `to` - POST request
-- `via METHOD` - Explicit method (PUT, DELETE, PATCH)
+- `with { method: "..." }` - any method (PUT, DELETE, PATCH, ...)
 
 ## GET Requests
 
@@ -22,52 +23,71 @@ Request the <users> from the <url>.
 
 ## POST Requests
 
-Use `to` preposition to make POST requests:
+Use `to` preposition to make POST requests. **A body that is a variable has to go
+in `body:`** — a bare `with <user-data>` is read as the config object, so the
+request goes out with no body at all:
 
 ```aro
-(* POST with data from context *)
+(* POST a record *)
 Create the <user-data> with { name: "Alice", email: "alice@example.com" }.
 Create the <api-url> with "https://api.example.com/users".
-Request the <result> to the <api-url> with <user-data>.
+Request the <result> to the <api-url> with {
+    body: <user-data>,
+    headers: { "Content-Type": "application/json" }
+}.
 ```
+
+A map in `body:` is serialized to JSON. A string literal is the exception: with
+no config object around it, `Request the <result> to the <api-url> with
+"name=Alice".` sends that string as the body.
 
 ## Other HTTP Methods
 
-Use `via` preposition with method specifier for PUT, DELETE, PATCH:
+For PUT, DELETE, and PATCH, pass the method in the config object with `with { method: "..." }`:
 
 ```aro
 (* PUT request *)
-Request the <result> via PUT the <url> with <update-data>.
+Request the <result> to the <url> with { method: "PUT", body: <update-data> }.
 
 (* DELETE request *)
-Request the <result> via DELETE the <url>.
+Request the <deletion> to the <url> with { method: "DELETE" }.
 
 (* PATCH request *)
-Request the <result> via PATCH the <url> with <partial-data>.
+Request the <patched> to the <url> with { method: "PATCH", body: <partial-data> }.
 ```
+
+The config `method` always overrides the preposition.
 
 ## Response Handling
 
-The `Request` action automatically parses JSON responses. After a request, these variables are available:
+The `Request` action returns a response envelope with three fields. It parses
+JSON bodies automatically (objects become maps, arrays become lists,
+everything else stays a string). Pull fields off the response with `Extract`:
 
-| Variable | Description |
-|----------|-------------|
-| `result` | Parsed response body (JSON as map/list, or string) |
-| `result.statusCode` | HTTP status code (e.g., 200, 404) |
-| `result.headers` | Response headers as map |
-| `result.isSuccess` | Boolean: true if status 200-299 |
+| Field | Description |
+|-------|-------------|
+| `body` | Parsed response body (JSON map/list, or string) |
+| `status` | HTTP status code (e.g., 200, 404) |
+| `headers` | Response headers as a map |
 
 ```aro
 Create the <api-url> with "https://api.example.com/users".
 Request the <response> from the <api-url>.
 
-(* Access response metadata *)
-Extract the <status> from the <response: statusCode>.
-Extract the <is-ok> from the <response: isSuccess>.
+(* Parsed body *)
+Extract the <users> from the <response: body>.
 
-(* Access response body - response IS the parsed body *)
-Extract the <first-user> from the <response: 0>.
+(* Response metadata *)
+Extract the <status> from the <response: status>.
+Extract the <headers> from the <response: headers>.
 ```
+
+Unknown keys fall through to the body, so `Extract the <name> from the
+<response: name>` reads a field off a JSON-object body directly.
+
+Read the envelope with `Extract`, not with a qualifier in expression position:
+`Log <response: status> to the <console>.` fails with *Cannot access property
+'status' on AROHTTPResult*. Bind the field first, then use the binding.
 
 ## Complete Example
 
@@ -78,7 +98,8 @@ Extract the <first-user> from the <response: 0>.
     Log "Fetching weather..." to the <console>.
 
     Create the <api-url> with "https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&current_weather=true".
-    Request the <weather> from the <api-url>.
+    Request the <response> from the <api-url>.
+    Extract the <weather> from the <response: body>.
 
     Log <weather> to the <console>.
 
@@ -88,14 +109,14 @@ Extract the <first-user> from the <response: 0>.
 
 ## Implementation Notes
 
-- Uses Foundation's URLSession for HTTP requests
+- Uses ARO's built-in HTTP client (URLSession-based)
 - Compatible with both interpreter (`aro run`) and compiled binaries (`aro build`)
-- Default timeout: 30 seconds
+- Default timeout: 30 seconds; `with { timeout: 60 }` sets it, in **seconds**
 - Automatically parses JSON responses
 - Thread-safe for concurrent requests
 - Available on macOS and Linux (not Windows)
 
 ## See Also
 
-- [I/O Services Specification](https://github.com/KrisSimon/aro/blob/main/Proposals/ARO-0008-io-services.md) - HTTP client specification
-- [Examples/HTTPClient](https://github.com/KrisSimon/aro/tree/main/Examples/HTTPClient) - Working example
+- [I/O Services Specification](https://github.com/arolang/aro/blob/main/Proposals/ARO-0008-io-services.md) - HTTP client specification
+- [Examples/HTTPClient](https://github.com/arolang/aro/tree/main/Examples/HTTPClient) - Working example

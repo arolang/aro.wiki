@@ -1,6 +1,6 @@
 # Git
 
-ARO has a native Git integration built on `libgit2`. Operations against `<git>` are typed actions, not shell-outs to the `git` binary, except for `Push`, `Pull`, and `Clone` which require credential handling and shell out to the system `git` CLI.
+ARO has a native Git integration built on `libgit2`. Operations against `<git>` are typed actions, not shell-outs to the `git` binary, except for `Push` and `Pull`, which shell out to the system `git` CLI because libgit2 push/pull requires complex credential-callback setup. All other operations — including `Clone` — use libgit2 directly.
 
 Git actions and the `<git>` system object are introduced in [ARO-0080](https://github.com/arolang/aro/blob/main/Proposals/ARO-0080-git-actions.md). They are available on macOS and Linux today; Windows builds skip the module.
 
@@ -10,7 +10,7 @@ Git actions and the `<git>` system object are introduced in [ARO-0080](https://g
 
 | Form                       | Repository                          |
 |----------------------------|-------------------------------------|
-| `<git>`                    | Current working directory           |
+| `<git>`                    | Discovered upward from the working directory, the way `git` itself does |
 | `<git: "/srv/repo">`       | Repository at the given path        |
 
 The same object is used for both reads (`Retrieve`, `Pull`, `Clone`) and writes (`Stage`, `Commit`, `Push`, `Tag`, `Checkout`).
@@ -85,9 +85,9 @@ Clone the <repo> from the <git> with {
 }.
 ```
 
-These three shell out to the `git` CLI. Make sure `git` is on `$PATH` and that the user running ARO has any credentials it needs (SSH key, credential helper, or token).
+`Push` and `Pull` shell out to the `git` CLI. Make sure `git` is on `$PATH` and that the user running ARO has any credentials it needs (SSH key, credential helper, or token). `Push` accepts an optional `with { remote: "origin", branch: "main" }`; both default sensibly (`origin` / current branch).
 
-`Clone` accepts an optional `branch` field:
+`Clone` uses libgit2 directly. It requires `url` and `path`, and accepts optional `branch`, `username`, and `token` fields (the last two authenticate HTTPS clones):
 
 ```aro
 Clone the <repo> from the <git> with {
@@ -116,33 +116,47 @@ Tag the <release> for the <git> with {
 |------------|---------|-----------------------|--------------------------------|
 | `Retrieve` | REQUEST | `from`                | `<status>`, `<log>`, `<branch>` |
 | `Stage`    | OWN     | `to`, `for`           | `with` accepts `"."`, path, list |
-| `Commit`   | EXPORT  | `to`, `with`          | Emits `git.commit`             |
-| `Pull`     | REQUEST | `from`                | Shell-out, emits `git.pull`    |
-| `Push`     | EXPORT  | `to`, `with`          | Shell-out, emits `git.push`    |
-| `Clone`    | REQUEST | `from`, `with`        | Shell-out, emits `git.clone`   |
-| `Checkout` | OWN     | `from`, `to`, `with`  | Emits `git.checkout`           |
-| `Tag`      | EXPORT  | `for`, `with`         | Emits `git.tag`                |
+| `Commit`   | EXPORT  | `to`, `with`          | Publishes `git.commit`         |
+| `Pull`     | REQUEST | `from`                | Shell-out, publishes `git.pull` |
+| `Push`     | EXPORT  | `to`, `with`          | Shell-out, publishes `git.push` |
+| `Clone`    | REQUEST | `from`, `with`, `to`  | libgit2, publishes `git.clone` |
+| `Checkout` | OWN     | `from`, `to`, `with`  | Publishes `git.checkout`       |
+| `Tag`      | EXPORT  | `for`, `with`         | Publishes `git.tag`            |
 
 ## Git Events
 
-Every mutating Git action emits a runtime event. Handler feature sets are written exactly like other event handlers:
+Every mutating Git action publishes a runtime event (ARO-0080 §Events):
 
 | Event           | Trigger    | Payload                       |
 |-----------------|------------|-------------------------------|
-| `GitCommit`     | `Commit`   | `hash`, `message`, `author`   |
-| `GitPush`       | `Push`     | `branch`                      |
-| `GitPull`       | `Pull`     | `branch`                      |
-| `GitCheckout`   | `Checkout` | `ref`                         |
-| `GitTag`        | `Tag`      | `name`                        |
-| `GitClone`      | `Clone`    | `url`, `path`                 |
+| `git.commit`    | `Commit`   | `hash`, `message`, `author`   |
+| `git.push`      | `Push`     | `branch`                      |
+| `git.pull`      | `Pull`     | `branch`                      |
+| `git.checkout`  | `Checkout` | `ref`                         |
+| `git.tag`       | `Tag`      | `name`                        |
+| `git.clone`     | `Clone`    | `url`, `path`                 |
 
-```aro
-(Notify Release: GitTag Handler) {
-    Extract the <name> from the <event: name>.
-    Send the <release-note> to the <slack-channel> with "Released ${name}".
-    Return an <OK: status> for the <notification>.
-}
-```
+> **Not observable from ARO yet.** Handler feature sets subscribe to the domain
+> events `Emit` produces, and these are a different event type — so no spelling
+> of `(… : GitCommit Handler)` fires
+> ([#588](https://git.ausdertechnik.de/arolang/aro/-/issues/588)). Until that is
+> wired up, react to a Git operation by emitting your own event after it:
+>
+> ```aro
+> (Tag Release: Releases) {
+>     Extract the <version> from the <event: version>.
+>     Tag  the <release> for the <git> with { name: <version> }.
+>     Emit a <ReleaseTagged: event> with <release>.
+>     Return an <OK: status> with <release>.
+> }
+>
+> (Notify Release: ReleaseTagged Handler) {
+>     Extract the <tag> from the <event: release>.
+>     Extract the <tag-name> from the <tag: name>.
+>     Log "Released ${tag-name}" to the <console>.
+>     Return an <OK: status> for the <notification>.
+> }
+> ```
 
 ## Common Patterns
 
@@ -186,6 +200,7 @@ Every mutating Git action emits a runtime event. Handler feature sets are writte
         message: "Release ${version}"
     }.
     Push the <result> to the <git> with "tags".
+    Emit a <ReleaseTagged: event> with <release>.
     Return an <OK: status> with <release>.
 }
 ```

@@ -4,16 +4,22 @@ Complete reference for all built-in actions in ARO.
 
 ## Quick Reference Table
 
+The **Role** column is the action's actual `ActionRole` from the runtime
+(`request`, `own`, `response`, `export`, or `server`). Sections further below
+group actions by domain (Terminal, File, Git, Test) for discoverability.
+
 | Action | Role | Description | Example |
 |--------|------|-------------|---------|
 | **Extract** | REQUEST | Pull data from structured source | `Extract the <id> from the <request: params>.` |
-| **Retrieve** | REQUEST | Fetch from repository | `Retrieve the <user> from the <users> where id = <id>.` |
+| **Retrieve** | REQUEST | Fetch from repository | `Retrieve the <user> from the <users> where <id> is <id>.` |
 | **Request** | REQUEST | Make HTTP request | `Request the <data> from the <api-url>.` |
 | **Read** | REQUEST | Read from file | `Read the <config> from the <file: "./config.json">.` |
+| **Probe** | REQUEST | Check reachability of a target | `Probe the <reachability> from <target>.` |
+| **Receive** | REQUEST | Receive data from a socket/event | `Receive the <packet> from the <socket: message>.` |
+| **Stream** | REQUEST | Subscribe to a streaming source | `Stream the <events> from the <event-source>.` |
 | **List** | REQUEST | List directory contents | `List the <files> from the <directory: src-path>.` |
 | **Stat** | REQUEST | Get file metadata | `Stat the <info> for the <file: "./doc.pdf">.` |
 | **Exists** | REQUEST | Check file existence | `Exists the <found> for the <file: "./config.json">.` |
-| **Exec** | REQUEST | Execute shell command | `Exec the <result> for the <command: "ls"> with "-la".` |
 | **Pull** | REQUEST | Pull from Git remote | `Pull the <updates> from the <git>.` |
 | **Clone** | REQUEST | Clone a Git repository | `Clone the <repo> from the <git> with { url: "...", path: "./out" }.` |
 | **Prompt** | REQUEST | Prompt user for terminal input | `Prompt the <input> for "Enter your name: ".` |
@@ -22,60 +28,70 @@ Complete reference for all built-in actions in ARO.
 | **Compute** | OWN | Perform calculations | `Compute the <total> for the <items>.` |
 | **Transform** | OWN | Convert/map data | `Transform the <dto> from the <entity>.` |
 | **Validate** | OWN | Check against rules | `Validate the <data> for the <schema>.` |
-| **Compare** | OWN | Compare values | `Compare the <hash> against the <stored>.` |
+| **Compare** | OWN | Compare two values into a new result | `Compare the <check> from the <hash> against the <stored>.` |
+| **Parse** | REQUEST | Parse structured text | `Parse the <document> from the <html-content>.` |
+| **Exec** | OWN | Execute shell command | `Exec the <result> for the <command: "ls"> with "-la".` |
 | **Clear** | OWN | Clear the terminal screen | `Clear the <terminal>.` |
-| **Update** | OWN | Modify existing data | `Update the <user> with <changes>.` |
+| **Update** | OWN | Modify existing data, or patch a stored record | `Update the <user> with <changes>.` |
 | **Stage** | OWN | Stage files for Git commit | `Stage the <files> to the <git> with ".".` |
 | **Checkout** | OWN | Switch Git branches | `Checkout the <branch> from the <git> with "feature/x".` |
-| **CreateDirectory** | OWN | Create directory | `Make the <directory> at the <path: "./out">.` |
-| **Copy** | OWN | Copy file/directory | `Copy the <file: "./a.txt"> to the <destination: "./b.txt">.` |
-| **Move** | OWN | Move/rename file | `Move the <file: "./old.txt"> to the <destination: "./new.txt">.` |
 | **Map** | OWN | Transform collection elements | `Map the <names> from the <users: name>.` |
-| **Filter** | OWN | Select matching elements | `Filter the <active> from the <users> where status = "active".` `where status not in <excluded>.` |
+| **Filter** | OWN | Select matching elements | `Filter the <active> from the <users> where <status> is "active".` |
 | **Reduce** | OWN | Aggregate collection | `Reduce the <total> as Float from the <items> with sum(<amount>).` |
-| **Sort** | OWN | Order collection | `Sort the <users> by <name>.` |
+| **Reverse** | OWN | Reverse a collection | `Reverse the <backwards> for the <items>.` |
+| **Group** | OWN | Partition collection by field | `Group the <status-groups> from the <orders> by "status".` |
+| **Sort** | OWN | Order collection | `Sort the <ranked> from the <users> by "score" descending.` |
 | **Split** | OWN | Split string by regex | `Split the <parts> from the <string> by /,/.` |
+| **Join** | OWN | Join a collection into a string | `Join the <sentence> from the <words>.` |
 | **Merge** | OWN | Combine data | `Merge the <existing-user> with <update-data>.` |
+| **Sleep** | OWN | Pause execution (bare numbers are seconds) | `Sleep the <pause> for 500ms.` |
+| **Accept** | OWN | Accept state transition | `Accept the <order: placed>.` |
+| **Call** | OWN | Call external API / plugin | `Call the <result> via <API: POST /users>.` |
 | **Return** | RESPONSE | Return result | `Return an <OK: status> with <data>.` |
 | **Throw** | RESPONSE | Throw error | `Throw a <NotFound: error> for the <user>.` |
-| **Log** | EXPORT | Write to logs | `Log "Done" to the <console>.` |
-| **Store** | EXPORT | Save to repository | `Store the <user> into the <users>.` |
-| **Write** | EXPORT | Write to file | `Write the <data> to the <file: "./out.txt">.` |
-| **Append** | EXPORT | Append to file | `Append the <line> to the <file: "./log.txt">.` |
-| **Send** | EXPORT | Send to destination | `Send the <email> to the <recipient>.` |
-| **Emit** | EXPORT | Emit domain event | `Emit a <UserCreated: event> with <user>.` |
+| **Log** | RESPONSE | Write to logs | `Log "Done" to the <console>.` |
+| **Send** | RESPONSE | Send to destination | `Send the <email> to the <recipient>.` |
+| **Write** | RESPONSE | Write to file | `Write the <data> to the <file: "./out.txt">.` |
+| **Append** | RESPONSE | Append to file | `Append the <line> to the <file: "./log.txt">.` |
+| **Notify** | RESPONSE | Send notification | `Notify the <admin> with "alert".` |
+| **Broadcast** | RESPONSE | Send to all connections | `Broadcast the <msg> to the <socket-server>.` |
+| **Render** | RESPONSE | Render a template to a sink | `Render the <screen> to the <console>.` |
+| **Store** | RESPONSE | Save to repository | `Store the <user> into the <users>.` |
 | **Publish** | EXPORT | Make globally available | `Publish as <config> <settings>.` |
+| **Emit** | EXPORT | Emit domain event | `Emit a <UserCreated: event> with <user>.` |
+| **Schedule** | EXPORT | Schedule a recurring event | `Schedule the <heartbeat> with 30.` |
 | **Commit** | EXPORT | Create a Git commit | `Commit the <commit> to the <git> with "feat: add login flow".` |
 | **Push** | EXPORT | Push to a Git remote | `Push the <result> to the <git>.` |
 | **Tag** | EXPORT | Create a Git tag | `Tag the <release> for the <git> with "v1.0.0".` |
-| **Notify** | EXPORT | Send notification | `Notify the <alert> to the <admin>.` |
-| **Delete** | EXPORT | Remove data | `Delete the <user> from the <users> where id = <id>.` |
-| **Start** | SERVICE | Start a service | `Start the <http-server> with <contract>.` |
-| **Stop** | SERVICE | Stop a service | `Stop the <http-server> with <application>.` |
-| **Listen** | SERVICE | Listen for connections | `Listen on port 9000 as <socket-server>.` |
-| **Connect** | SERVICE | Connect to service | `Connect to <host: "db"> on port 5432.` |
-| **Close** | SERVICE | Close connection | `Close the <connection>.` |
-| **Broadcast** | SERVICE | Send to all connections | `Broadcast the <msg> to the <server>.` |
-| **Keepalive** | SERVICE | Keep app running | `Keepalive the <app> for the <events>.` |
-| **Call** | SERVICE | Call external API | `Call the <result> via <API: POST /users>.` |
-| **Accept** | STATE | Accept state transition | `Accept the <order: placed>.` |
-| **Given** | TEST | Test precondition | `Given the <user> with { name: "Test" }.` |
-| **When** | TEST | Test action | `When the <action> is performed.` |
-| **Then** | TEST | Test expectation | `Then the <result> should be <expected>.` |
-| **Assert** | TEST | Assert condition | `Assert the <value> equals <expected>.` |
+| **Delete** | OWN | Remove data | `Delete the <user> from the <users> where <id> is <id>.` |
+| **CreateDirectory** | SERVER | Create directory | `Make the <directory> at the <path: "./out">.` |
+| **Copy** | SERVER | Copy file/directory | `Copy the <file: "./a.txt"> to the <destination: "./b.txt">.` |
+| **Move** | SERVER | Move/rename file | `Move the <file: "./old.txt"> to the <destination: "./new.txt">.` |
+| **Start** | SERVER | Start a service | `Start the <http-server> with <Contract>.` |
+| **Stop** | SERVER | Stop a service | `Stop the <http-server> with <application>.` |
+| **Listen** | SERVER | Attach a listener to a stream | `Listen the <keyboard> to the <stdin>.` |
+| **Connect** | SERVER | Connect a socket client | `Connect the <conn> to the <host> with { port: 5432 }.` |
+| **Close** | SERVER | Close connection | `Close the <connection>.` |
+| **Keepalive** | SERVER | Keep app running | `Keepalive the <app> for the <events>.` |
+| **Given** | OWN | Test precondition | `Given the <user> with { name: "Test" }.` |
+| **When** | OWN | Test action | `When the <action> from the <input>.` |
+| **Then** | OWN | Test expectation | `Then the <result> with <expected>.` |
+| **Assert** | OWN | Assert condition | `Assert the <value> for the <expected>.` |
 
 ## Action Categories
 
-| Category | Role | Data Flow |
-|----------|------|-----------|
+The runtime classifies every action into one of **five** roles (`ActionRole`):
+
+| Role | Meaning | Data Flow |
+|------|---------|-----------|
 | REQUEST | Bring data in | External → Internal |
-| OWN | Transform data | Internal → Internal |
-| RESPONSE | Send results | Internal → External |
-| EXPORT | Publish/persist | Internal → External |
-| TERMINAL | Interactive UI | Terminal input and output |
-| SERVICE | Control services | System operations |
-| STATE | State transitions | Internal state changes |
-| TEST | Testing | Verification actions |
+| OWN | Transform data internally | Internal → Internal |
+| RESPONSE | Send results out | Internal → External |
+| EXPORT | Publish/persist beyond scope | Internal → External |
+| SERVER | Service & lifecycle management | System operations |
+
+Actions are additionally grouped by domain in the sections below (Terminal, File,
+Git, Test) — those are organizational groupings, not separate roles.
 
 ---
 
@@ -146,9 +162,9 @@ Retrieve the <status|log|branch> from the <git>.
 **Examples:**
 ```aro
 Retrieve the <user> from the <user-repository>.
-Retrieve the <user> from the <user-repository> where id = <user-id>.
-Retrieve the <orders> from the <order-repository> where status = "pending".
-Retrieve the <products> from the <repository> where category = <cat> and active = true.
+Retrieve the <user> from the <user-repository> where <id> is <user-id>.
+Retrieve the <orders> from the <order-repository> where <status> is "pending".
+Retrieve the <products> from the <repository> where <category> is <cat> and <active> is true.
 
 (* Git: status / log / branch *)
 Retrieve the <status> from the <git>.
@@ -377,15 +393,57 @@ Compute the <result: operation> from <a> with <b>.
 
 **Built-in Operations:**
 
+The qualifier namespace is **closed** (ARO-0019 §3.3). A Compute qualifier must
+resolve to one of the built-ins below, a plugin qualifier (`handle.qualifier`),
+a chain (`a|b`), or a date offset (`-7d`). Anything else is an error at check
+time naming the closest match — an invented qualifier used to pass through
+silently and return the input unchanged, so a program computed the wrong value
+and still exited `[OK]` (GitLab #486). Run `aro actions --qualifiers` for the
+live set, plugins included.
+
 | Operation | Description | Example |
 |-----------|-------------|---------|
-| `length` / `count` | Count elements | `Compute the <len: length> from <text>.` |
+| `hash` / `sha256` | SHA-256 digest, hex-encoded | `Compute the <h: sha256> from <payload>.` |
+| `length` / `count` | Count elements or characters | `Compute the <len: length> from <text>.` |
 | `uppercase` | Convert to UPPERCASE | `Compute the <upper: uppercase> from <text>.` |
 | `lowercase` | Convert to lowercase | `Compute the <lower: lowercase> from <text>.` |
-| `hash` | Compute hash value | `Compute the <h: hash> from <password>.` |
+| `trim` | Strip surrounding whitespace | `Compute the <clean: trim> from <field>.` |
+| `identity` | Pass-through (no-op) | `Compute the <same: identity> from <value>.` |
+| `clip` | Truncate a string to a width | `Compute the <short: clip> from <t> with 40.` |
+| `take` | First N elements | `Compute the <top: take> from <list> with 3.` |
+| `replace` | Substring replacement | `Compute the <out: replace> from <t> with { find: "-", replace: "_" }.` |
+| `lines` | Split text into a list of lines | `Compute the <ls: lines> from <content>.` |
+| `join` | Join a collection into a string | `Compute the <csv: join> from <items> with { separator: ", " }.` |
+| `unique` | Remove duplicates, first wins | `Compute the <tags: unique> from <all>.` |
+| `sum` | Total of a numeric collection | `Compute the <total: sum> from <amounts>.` |
+| `avg` / `average` | Arithmetic mean | `Compute the <mean: avg> from <scores>.` |
+| `random` | Random element, or Int below a bound | `Compute the <pick: random> from <options>.` |
+| `fixed` | Round to N decimal places (2 default) | `Compute the <money: fixed> from <amount> with 2.` |
+| `html-escape` | Escape `& < > " '` for HTML | `Compute the <safe: html-escape> from <input>.` |
+| `json-escape` | Escape for a JSON string literal | `Compute the <esc: json-escape> from <text>.` |
+| `url-encode` / `url-decode` | Percent-encode a query value | `Compute the <enc: url-encode> from <query>.` |
+| `base64-encode` / `base64-decode` | Standard Base64 | `Compute the <b64: base64-encode> from <creds>.` |
+| `base64url-encode` / `base64url-decode` | URL-safe Base64 (JWTs) | `Compute the <tok: base64url-encode> from <payload>.` |
+| `markdown` | Render markdown to HTML | `Compute the <html: markdown> from <doc>.` |
+| `date` | Parse an ISO 8601 string to a date | `Compute the <d: date> from <stamp>.` |
+| `format` | Render a date (pattern argument is currently ignored — [#577](https://git.ausdertechnik.de/arolang/aro/-/issues/577)) | `Compute the <s: format> from <d> with "yyyy-MM-dd".` |
+| `distance` | Distance between two dates | `Compute the <gap: distance> from <a> to <b>.` |
 | `intersect` | Elements in both | `Compute the <common: intersect> from <a> with <b>.` |
 | `difference` | Elements in A not in B | `Compute the <diff: difference> from <a> with <b>.` |
 | `union` | All unique elements | `Compute the <all: union> from <a> with <b>.` |
+
+Qualifiers **chain** with `|`, each stage resolving like a lone qualifier:
+
+```aro
+Compute the <slug: lowercase|trim> from the <title>.
+```
+
+Two shapes are commonly mistaken for qualifiers, and the check-time diagnostic
+names both: sorting, reversing and element access are *actions*
+(`Sort the <s> from the <x> by "name".`, `Reverse the <r> for the <x>.`,
+`Extract the <f: first> from the <x>.`), and a result *type* uses `as`
+(`Compute the <n> as Float from <s>.`) because the qualifier slot selects an
+operation, not a type.
 
 **Examples:**
 ```aro
@@ -447,7 +505,7 @@ Transform the <updated-user> from the <user> with <updates>.
 Transform the <response> from the <data>.
 ```
 
-**Valid Prepositions:** `from`
+**Valid Prepositions:** `from`, `into`, `to`
 
 ---
 
@@ -467,26 +525,82 @@ Validate the <email> for the <email-pattern>.
 Validate the <order> for the <order-rules>.
 ```
 
-**Valid Prepositions:** `for`
+**Valid Prepositions:** `against`, `for`, `with`
 
 ---
 
 ### Compare
 
-Compares two values.
+Compares two values and binds a **new** result — it never rebinds either
+operand, which immutability would not allow.
 
 **Syntax:**
 ```aro
-Compare the <value1> against the <value2>.
+Compare the <result> from the <left> against the <right>.
+```
+
+The result carries two qualifiers:
+
+| Qualifier | Value |
+|-----------|-------|
+| `<result: matches>` | `true` / `false` |
+| `<result: result>` | `equal` / `less` / `greater` |
+
+**Examples:**
+```aro
+Compare the <hash-check> from the <password-hash> against the <stored-hash>.
+Return an <Unauthorized: status> for the <login> when <hash-check: matches> is false.
+
+Compare the <ordering> from the <version> against the <minimum-version>.
+Log <ordering: result> to the <console>.
+```
+
+> The older two-operand spelling `Compare the <a> against the <b>.` tried to
+> rebind its own first operand; it parses but fails at runtime with
+> `Cannot compare the a against the b` (GitLab #469). Bind a fresh result.
+
+**Valid Prepositions:** `against`, `from`, `to`, `with`
+
+---
+
+### Sort
+
+Orders a collection. Verbs `Sort`, `Order`, and `Arrange` are equivalent, and
+ascending is the default.
+
+**Syntax:**
+```aro
+(* Scalar list — no key needed *)
+Sort the <result> for the <numbers>.
+Sort the <result: descending> for the <numbers>.
+
+(* Record list — the key field is required *)
+Sort the <result> from the <records> by "field".
+Sort the <result> from the <records> by <field-name>.
+Sort the <result> from the <records> by "field" descending.
 ```
 
 **Examples:**
 ```aro
-Compare the <password-hash> against the <stored-hash>.
-Compare the <signature> against the <expected>.
+Create the <numbers> with [5, 2, 8].
+Sort the <ascending-numbers> for the <numbers>.        (* [2, 5, 8] *)
+Sort the <descending-numbers: descending> for the <numbers>.  (* [8, 5, 2] *)
+
+Sort the <alphabetical> from the <users> by "name".
+Sort the <ranked> from the <users> by "score" descending.
 ```
 
-**Valid Prepositions:** `against`
+In the `by <name>` form, a *bound* string variable names the field dynamically;
+an unbound name **is** the field. A trailing `ascending`/`descending` after the
+`by` target wins over the result-qualifier form.
+
+**Sorting a list of records without `by` is an error**, not a pass-through: the
+statement used to bind the input untouched, so an `aro check`-green program
+computed unsorted results (GitLab #491). A missing field, mixed key types, or an
+unsortable value all fail loudly and name the contract. Field values must be
+uniformly numeric or uniformly strings; the sort is stable.
+
+**Valid Prepositions:** `for`, `from`, `with` (with the `by` clause)
 
 ---
 
@@ -562,7 +676,17 @@ Update the <order> with {
 
 The multi-field form is preferred when more than one field changes; it produces a single binding update and reads more naturally than a sequence of single-field `Update` statements.
 
-**Valid Prepositions:** `with`
+**Patching a stored record:**
+
+`Update … into <repository> where …` rewrites a record in place, without the
+`Retrieve` → `Merge` → `Store` round trip:
+
+```aro
+Create the <patch> with { id: "1", name: "Alice" }.
+Update the <patch> into the <user-repository> where <id> is "1".
+```
+
+**Valid Prepositions:** `for`, `from`, `into`, `to`, `with`
 
 ---
 
@@ -579,7 +703,7 @@ Merge the <target> from <source>.
 **Examples:**
 ```aro
 (* Merge update data into existing entity *)
-Retrieve the <existing-user> from the <user-repository> where id = <id>.
+Retrieve the <existing-user> from the <user-repository> where <id> is <id>.
 Extract the <update-data> from the <request: body>.
 Merge the <existing-user> with <update-data>.
 Store the <existing-user> into the <user-repository>.
@@ -599,7 +723,7 @@ Merge the <greeting> with <name>.
 - **Arrays**: Source elements appended to target array
 - **Strings**: Source string concatenated to target string
 
-**Valid Prepositions:** `with`, `into`, `from`
+**Valid Prepositions:** `with`, `from`
 
 ---
 
@@ -658,6 +782,14 @@ Filter the <admins> from the <users>
     where <email> matches /^admin@|@admin\./i.
 ```
 
+Predicates chain with `and` and `or`; `and` binds tighter, and parentheses
+group explicitly (ARO-0018 §2.2):
+
+```aro
+Filter the <either> from the <orders>
+    where (<status> is "open" or <qty> > 4) and <id> > 0.
+```
+
 **Set Membership Notes:**
 - The `in` and `not in` operators accept either a CSV string or an array variable
 - CSV string syntax: `<field> in "value1,value2,value3"`
@@ -687,7 +819,7 @@ Return a <BadRequest: status> with <errors>.
 Return a <NotFound: status> for the <missing: user>.
 ```
 
-**Valid Prepositions:** `with`, `for`
+**Valid Prepositions:** `with`, `for`, `to`
 
 ---
 
@@ -711,7 +843,13 @@ Throw an <AuthenticationError> for the <invalid: token>.
 
 ---
 
-## EXPORT Actions
+## RESPONSE, EXPORT & FILE Actions
+
+Output-oriented actions. Runtime roles vary: `Store`, `Publish`, and `Emit` are
+`export`; `Log`, `Send`, `Write`, `Append`, and `Notify` are `response`; the
+file actions `List`, `Stat`, and `Exists` are `request`; `CreateDirectory`,
+`Copy`, and `Move` are `server`; `Delete` is `own`. See the summary table for
+each action's role.
 
 ### Store
 
@@ -758,7 +896,7 @@ Store the <users: List> into the <user-repository>.
 
 **Best Practice:** Use repository observers to react to stored data rather than combining `Store` with `Emit`. See [Guide-Repositories](Guide-Repositories) for patterns.
 
-**Valid Prepositions:** `into`
+**Valid Prepositions:** `into`, `to`
 
 ---
 
@@ -819,7 +957,7 @@ Send the <data> to the <connection>.
 Send the <message> to the <connection> with "Hello".
 ```
 
-**Valid Prepositions:** `to`, `with`
+**Valid Prepositions:** `to`, `via`, `with`
 
 ---
 
@@ -839,7 +977,7 @@ Emit an <OrderPlaced: event> with <order>.
 Emit a <PaymentProcessed: event> with <payment>.
 ```
 
-**Valid Prepositions:** `with`
+**Valid Prepositions:** `with`, `to`
 
 ---
 
@@ -913,7 +1051,7 @@ Write the <data> to "./export.csv" with { delimiter: ";", header: false }.
 | `header` | Boolean | `true` | Include header row |
 | `quote` | String | `"` | Quote character |
 
-**Valid Prepositions:** `to`
+**Valid Prepositions:** `to`, `into`
 
 ---
 
@@ -1087,12 +1225,12 @@ Delete the <file: path>.
 
 **Examples:**
 ```aro
-Delete the <user> from the <user-repository> where id = <user-id>.
+Delete the <user> from the <user-repository> where <id> is <user-id>.
 Delete the <file: "./temp.txt">.
-Delete the <sessions> from the <repository> where expired = true.
+Delete the <sessions> from the <repository> where <expired> is true.
 ```
 
-**Valid Prepositions:** `from`
+**Valid Prepositions:** `from`, `for`
 
 ---
 
@@ -1134,7 +1272,7 @@ When `Notify` fires, the `NotificationSent` event carries:
 - `event["user"]` - the target recipient object
 - `event["message"]` - the notification message
 
-**Valid Prepositions:** `with`
+**Valid Prepositions:** `to`, `for`, `with`
 
 ---
 
@@ -1202,7 +1340,12 @@ Clear the <terminal>.
 
 ---
 
-## SERVICE Actions
+## SERVER Actions
+
+Actions in this section manage services, connections, and application lifecycle.
+Their runtime roles vary: `Start`, `Stop`, `Listen`, `Connect`, `Close`, and
+`Keepalive` are `server`; `Broadcast` is `response`; `Call` is `own`. They are
+grouped here by topic.
 
 ### Start
 
@@ -1252,38 +1395,45 @@ Stop the <file-monitor> with <application>.
 
 ### Listen
 
-Listens for connections.
+Attaches a listener to a stream or event channel (e.g. keyboard input,
+event channels). There is no `on port` form — TCP servers are started with
+`Start the <socket-server> with { port: N }`.
 
 **Syntax:**
 ```aro
-Listen on port <number> as <name>.
+Listen the <result> to the <stream>.
+Listen the <result> on the <channel>.
 ```
 
 **Examples:**
 ```aro
-Listen on port 9000 as <socket-server>.
+(* Listen to keyboard input on stdin *)
+Listen the <keyboard> to the <stdin>.
+
+(* Listen on an event channel *)
+Listen the <incoming> on the <event-channel>.
 ```
 
-**Valid Prepositions:** `on`, `as`
+**Valid Prepositions:** `on`, `for`, `to`
 
 ---
 
 ### Connect
 
-Connects to a service.
+Connects a socket client to a host. The port is supplied in the `with` object.
 
 **Syntax:**
 ```aro
-Connect to <host: address> on port <number> as <name>.
+Connect the <result> to the <host> with { port: <number> }.
 ```
 
 **Examples:**
 ```aro
-Connect to <host: "localhost"> on port 5432 as <database>.
-Connect to <host: "redis.local"> on port 6379 as <cache>.
+Create the <host> with "localhost".
+Connect the <conn> to the <host> with { port: 9001 }.
 ```
 
-**Valid Prepositions:** `to`, `on`, `as`
+**Valid Prepositions:** `to`, `with`
 
 ---
 
@@ -1322,7 +1472,7 @@ Call the <result> via <UserAPI: POST /users> with <user-data>.
 Call the <response> via <PaymentAPI: POST /charge> with <payment>.
 ```
 
-**Valid Prepositions:** `via`, `with`
+**Valid Prepositions:** `from`, `to`, `with`, `via`
 
 ---
 
@@ -1338,10 +1488,10 @@ Broadcast the <message> to the <server>.
 **Examples:**
 ```aro
 Broadcast the <message> to the <socket-server>.
-Broadcast the <notification> to the <chat-server> with "User joined".
+Broadcast the <notification> to the <chat-server>.
 ```
 
-**Valid Prepositions:** `to`, `with`
+**Valid Prepositions:** `to`, `via`
 
 ---
 
@@ -1523,64 +1673,213 @@ Tag the <release> for the <git> with {
 
 ---
 
+## Additional Built-in Actions
+
+### Parse
+
+Parses structured text (HTML, XML, JSON, or header values) into a navigable
+value. One owner dispatches on the result qualifier, so the qualifier picks the
+format rather than the verb.
+
+```aro
+Parse the <document> from the <html-content>.
+Parse the <user-data> from the <content>.
+```
+
+**Role:** REQUEST &nbsp;·&nbsp; **Valid Prepositions:** `from`
+
+---
+
+### Probe
+
+Checks reachability of a target (e.g. an HTTP endpoint), returning a status.
+
+```aro
+Probe the <reachability> from <target>.
+Probe the <reachability> from "https://api.example.com/health" with { timeout: 5 }.
+```
+
+**Role:** REQUEST &nbsp;·&nbsp; **Valid Prepositions:** `from`, `with`
+
+---
+
+### Receive
+
+Receives a data packet from a socket or event source.
+
+```aro
+Receive the <packet> from the <socket: message>.
+Receive the <payload> from the <event>.
+```
+
+**Role:** REQUEST &nbsp;·&nbsp; **Valid Prepositions:** `from`, `via`
+
+---
+
+### Stream / Subscribe
+
+Subscribes to a streaming source (SSE, file, or WebSocket) and yields items lazily (ARO-0051).
+
+```aro
+Stream the <events> from the <event-source>.
+Stream the <lines> from "./sample.txt".
+Subscribe the <updates> from <url>.
+```
+
+**Role:** REQUEST &nbsp;·&nbsp; **Verbs:** `stream`, `subscribe` &nbsp;·&nbsp; **Valid Prepositions:** `from`, `with`
+
+---
+
+### Group
+
+Partitions a collection into groups keyed by a field (ARO-0018).
+
+```aro
+Group the <status-groups> from the <orders> by "status".
+Group the <country-groups> from the <users> by "country".
+```
+
+**Role:** OWN &nbsp;·&nbsp; **Valid Prepositions:** `from` (with `by` clause)
+
+---
+
+### Join
+
+Joins the elements of a collection into a single string.
+
+```aro
+Join the <sentence> from the <words>.
+```
+
+**Role:** OWN &nbsp;·&nbsp; **Valid Prepositions:** `from`
+
+---
+
+### Sleep
+
+Suspends the current feature set for a duration (ARO-0004). Verbs: `sleep`,
+`delay`, `pause`.
+
+**A bare number is seconds.** A unit may be spelled out or attached as a
+suffix: `ms`, `s`, `m` (minutes), `h`.
+
+```aro
+Sleep the <pause> for 500ms.
+Sleep the <pause> for 1.5s.
+Sleep the <pause> for 2m.
+Sleep the <startup-wait> for 500 milliseconds.
+Sleep the <pause> for <reset-at> seconds.
+Sleep the <pause> for 5.            (* five seconds *)
+```
+
+A bare, unitless literal above 60 draws an `aro check` warning —
+`Sleep sleeps in seconds — 300 is 5 minutes` — rather than silently sleeping
+minutes. It stays a warning: bare seconds remain valid ARO.
+
+**Role:** OWN &nbsp;·&nbsp; **Valid Prepositions:** `for`, `with`
+
+---
+
+### Schedule
+
+Schedules a recurring event/tick.
+
+```aro
+Schedule the <heartbeat> with 30.
+Schedule the <metrics-tick> with 2 seconds.
+```
+
+**Role:** EXPORT &nbsp;·&nbsp; **Valid Prepositions:** `with`
+
+---
+
+### Render
+
+Renders a template to a sink such as the console or terminal (ARO-0050).
+
+```aro
+Render the <screen> to the <terminal>.
+Render the <display> to the <console>.
+```
+
+**Role:** RESPONSE &nbsp;·&nbsp; **Valid Prepositions:** `to`
+
+---
+
 ## Action Summary Table
 
-| Action | Role | Prepositions |
-|--------|------|--------------|
-| Extract | REQUEST | from |
-| Retrieve | REQUEST | from |
-| Request | REQUEST | from, to, via |
-| Read | REQUEST | from |
-| Exec | REQUEST | for, on, with |
-| Create | OWN | with |
-| Compute | OWN | for, from |
-| Transform | OWN | from |
-| Validate | OWN | for |
-| Compare | OWN | against |
-| Update | OWN | with |
-| Map | OWN | from |
-| Filter | OWN | from, where |
-| Reduce | OWN | from, with |
-| Sort | OWN | by |
-| Split | OWN | from (by clause) |
-| Merge | OWN | with, into, from |
-| Return | RESPONSE | with, for |
-| Throw | RESPONSE | for |
-| Store | EXPORT | into |
-| Publish | EXPORT | as |
-| Log | EXPORT | to |
-| Send | EXPORT | to, with |
-| Emit | EXPORT | with |
-| Write | EXPORT | to |
-| Delete | EXPORT | from |
-| Notify | EXPORT | with |
-| Prompt | TERMINAL | for |
-| Select | TERMINAL | from, with |
-| Clear | TERMINAL | - |
-| List | FILE | from |
-| Stat | FILE | for |
-| Exists | FILE | for |
-| CreateDirectory | FILE | to |
-| Copy | FILE | to |
-| Move | FILE | to |
-| Append | FILE | to |
-| Start | SERVICE | with |
-| Stop | SERVICE | with |
-| Listen | SERVICE | on, as |
-| Connect | SERVICE | to, on, as |
-| Close | SERVICE | - |
-| Call | SERVICE | via, with |
-| Broadcast | SERVICE | to, with |
-| Keepalive | SERVICE | for |
-| Accept | STATE | - |
-| Given | TEST | with |
-| When | TEST | - |
-| Then | TEST | - |
-| Assert | TEST | equals, contains |
-| Stage | GIT | to, for |
-| Commit | GIT | to, with |
-| Push | GIT | to, with |
-| Pull | GIT | from |
-| Clone | GIT | from, with |
-| Checkout | GIT | from, to, with |
-| Tag | GIT | for, with |
+`Role` is the runtime `ActionRole`; `Domain` is the functional grouping used by
+the sections above. Prepositions are the action's `validPrepositions`.
+
+| Action | Role | Domain | Prepositions |
+|--------|------|--------|--------------|
+| Extract | REQUEST | Core | from, via |
+| Retrieve | REQUEST | Repository | from |
+| Request | REQUEST | HTTP | from, to, via, with |
+| Read | REQUEST | File | from |
+| Probe | REQUEST | Network | from, with |
+| Receive | REQUEST | Socket | from, via |
+| Stream / Subscribe | REQUEST | Streaming | from, with |
+| List | REQUEST | File | from |
+| Stat | REQUEST | File | for |
+| Exists | REQUEST | File | for |
+| Prompt | REQUEST | Terminal | for, with |
+| Select | REQUEST | Terminal | from, with |
+| Pull | REQUEST | Git | from |
+| Clone | REQUEST | Git | from, with, to |
+| Create | OWN | Core | with, from, for, to |
+| Compute | OWN | Core | from, for, with |
+| Transform | OWN | Core | from, into, to |
+| Validate | OWN | Core | for, against, with |
+| Compare | OWN | Core | against, from, to, with |
+| Parse | REQUEST | Core | from |
+| Exec | OWN | System | on, with, for |
+| Update | OWN | Core | for, from, into, to, with |
+| Map | OWN | Pipeline | from, to |
+| Filter | OWN | Pipeline | from (with where clause) |
+| Reduce | OWN | Pipeline | from, with |
+| Group | OWN | Pipeline | from (with by clause) |
+| Sort | OWN | Pipeline | for, from, with (with `by` clause) |
+| Reverse | OWN | Pipeline | for, from, with |
+| Split | OWN | String | from (with by clause) |
+| Join | OWN | String | from |
+| Merge | OWN | Core | with, from |
+| Include | OWN | Templates | from, with |
+| Show | OWN | Terminal | for |
+| Repaint | RESPONSE | Terminal | at, to |
+| Sleep | OWN | System | for, with |
+| Accept | OWN | State | on |
+| Call | OWN | Interop | from, to, with, via |
+| Clear | OWN | Terminal | for |
+| Delete | OWN | Repository | from, for |
+| Stage | OWN | Git | to, for |
+| Checkout | OWN | Git | from, to, with |
+| Return | RESPONSE | Core | for, to, with |
+| Throw | RESPONSE | Core | for |
+| Log | RESPONSE | Output | for, to, with |
+| Send | RESPONSE | Output | to, via, with |
+| Write | RESPONSE | File | to, into |
+| Append | RESPONSE | File | to, into |
+| Notify | RESPONSE | Output | to, for, with |
+| Broadcast | RESPONSE | Socket | to, via |
+| Render | RESPONSE | Terminal | to |
+| Store | RESPONSE | Repository | into, to |
+| Publish | EXPORT | Core | as (binding keyword) |
+| Emit | EXPORT | Events | with, to |
+| Schedule | EXPORT | Events | with |
+| Commit | EXPORT | Git | to, with |
+| Push | EXPORT | Git | to, with |
+| Tag | EXPORT | Git | for, with |
+| CreateDirectory | SERVER | File | at, to, for |
+| Copy | SERVER | File | to |
+| Move | SERVER | File | to |
+| Start | SERVER | Service | with |
+| Stop | SERVER | Service | with |
+| Listen | SERVER | Service | on, for, to |
+| Connect | SERVER | Service | to, with |
+| Close | SERVER | Service | with, from |
+| Keepalive | SERVER | Service | for |
+| Given | OWN | Test | with |
+| When | OWN | Test | from |
+| Then | OWN | Test | with |
+| Assert | OWN | Test | for, with |

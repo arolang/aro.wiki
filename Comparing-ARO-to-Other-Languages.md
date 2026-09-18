@@ -32,15 +32,15 @@ C# with ASP.NET is the closest mainstream equivalent: HTTP APIs, event-driven pa
 
 ### Go
 
-Go's explicit error handling (`if err != nil`) is idiomatic but repetitive. ARO takes the opposite stance — the runtime handles errors, and the error message *is* the failed statement. Go compiles to fast single binaries; ARO does too via `aro build`. Both value simplicity, but Go's simplicity is at the language level, ARO's is at the business-domain level.
+Go's explicit error handling (`if err != nil`) is idiomatic but repetitive. ARO takes the opposite stance — the runtime handles errors, and the error message *is* the failed statement. Go compiles to fast single binaries; ARO does too via `aro build`, which lowers feature sets to LLVM IR and links a native executable (`--static` by default for a single self-contained file, or `--dynamic` to bundle the Swift/Foundation runtime libraries alongside). Both value simplicity, but Go's simplicity is at the language level, ARO's is at the business-domain level.
 
 ### Rust
 
-Rust enforces correctness at compile time via ownership and the borrow checker. ARO enforces correctness at the domain level via immutable bindings and the OpenAPI contract. Rust is systems-level with zero-cost abstractions; ARO is business-logic level with zero-boilerplate abstractions. ARO even uses Rust as a plugin language, so they're complementary.
+Rust enforces correctness at compile time via ownership and the borrow checker. ARO enforces correctness at the domain level via immutable bindings and the OpenAPI contract. Rust is systems-level with zero-cost abstractions; ARO is business-logic level with zero-boilerplate abstractions. ARO uses Rust as one of its four plugin languages (alongside Swift, C/C++, and Python) — plugins add both actions (`Handle.Verb`) and custom qualifiers (`<value: handle.qualifier>`) — so when a business rule needs systems-level muscle, you drop into Rust and call back out. They're complementary.
 
 ### Swift
 
-ARO's runtime is *written in* Swift 6.2 and shares its `Sendable`/structured concurrency model. Swift enforces safety via the type system and optionals; ARO enforces it via immutable bindings and the event model. Swift is a general-purpose language for Apple platforms and servers; ARO is its domain-specific layer for business rules.
+ARO's runtime is *written in* Swift 6.3 and shares its `Sendable`/structured concurrency model. Swift enforces safety via the type system and optionals; ARO enforces it via immutable bindings and the event model. Under the hood ARO leans on Swift concurrency for its lazy execution engine — actions return futures that run on a task executor and are forced on first read, so independent results overlap automatically. Swift is a general-purpose language for Apple platforms and servers; ARO is its domain-specific layer for business rules.
 
 ---
 
@@ -48,7 +48,7 @@ ARO's runtime is *written in* Swift 6.2 and shares its `Sendable`/structured con
 
 ### Haskell
 
-Haskell pursues purity — no side effects except through monads. ARO's action roles (REQUEST, OWN, RESPONSE, EXPORT) encode data-flow direction similarly to how Haskell's type system tracks effects. Both avoid mutable state by default. Haskell requires mastering a steep type-theory learning curve; ARO requires understanding business activities.
+Haskell pursues purity — no side effects except through monads. ARO's action roles (REQUEST, OWN, RESPONSE, EXPORT) encode data-flow direction similarly to how Haskell's type system tracks effects. Both avoid mutable state by default. Haskell is also famously *lazy* — and ARO is lazy in the parts where it pays: a value-producing action returns a future rather than a resolved value, and the work is forced only when something reads it (a Return, an Emit payload, a When guard, an export). Laziness is an allowlist, not a blanket rule — effects like `Log`, `Store`, `Emit` and `Sleep` never defer, so observable behavior stays in source order. Haskell requires mastering a steep type-theory learning curve; ARO requires understanding business activities.
 
 ### Elixir / Erlang
 
@@ -68,7 +68,7 @@ Clojure puts data first — maps and sequences over objects. ARO shares this: re
 
 ### SQL
 
-SQL is the most successful business-domain language ever created. Like ARO, it reads like English: `SELECT users FROM orders WHERE status = 'active'`. ARO's `Retrieve the <users> from the <user-repository> where status = "active"` is the application-layer equivalent. SQL operates on relational data; ARO orchestrates business processes. They're natural complements.
+SQL is the most successful business-domain language ever created. Like ARO, it reads like English: `SELECT users FROM orders WHERE status = 'active'`. ARO's `Retrieve the <users> from the <user-repository> where <status> = "active".` is the application-layer equivalent — note that ARO wraps the field name in angle brackets, where SQL leaves it bare. SQL operates on relational data; ARO orchestrates business processes. They're natural complements.
 
 ### COBOL
 
@@ -92,7 +92,7 @@ AppleScript is the most literal natural-language programming attempt on macOS: `
 
 ### Smalltalk
 
-Smalltalk invented the message-passing model: objects send messages to each other. ARO's event bus is a modern take on this — feature sets respond to events (messages). Smalltalk's image-based environment made everything live and inspectable; ARO's `aro run` interpreter and `aro check` linter aim for similar fast feedback. Smalltalk influenced everything; ARO is influenced by that influence.
+Smalltalk invented the message-passing model: objects send messages to each other. ARO's event bus is a modern take on this — feature sets respond to events (messages). Smalltalk's image-based environment made everything live and inspectable; ARO's `aro run` interpreter, `aro repl`, a native Jupyter kernel (`aro kernel install`), the Solaro desktop UI (`aro ui`), the `aro check` linter, and the language server (`aro lsp`) aim for similar fast feedback, with an MCP server (`aro mcp`) and a bundled local-LLM assistant (`aro ask`, running natively on Apple Silicon via MLX or `llama-server` on Linux) putting the toolchain in reach of AI agents. Smalltalk influenced everything; ARO is influenced by that influence.
 
 ### Kotlin
 
@@ -104,7 +104,7 @@ Kotlin cleaned up Java for Android and server development. Both Kotlin and ARO c
 
 ### Prolog
 
-Prolog programs are facts and rules — the engine finds solutions. ARO feature sets are rules triggered by events — the runtime routes execution. Both are declarative and avoid telling the machine *how* to do things in favor of *what* should happen. Prolog is for search and constraint satisfaction; ARO is for business process orchestration. Neither has much explicit control flow.
+Prolog programs are facts and rules — the engine finds solutions. ARO feature sets are rules triggered by events — the runtime routes execution. Both are declarative and avoid telling the machine *how* to do things in favor of *what* should happen. Prolog is for search and constraint satisfaction; ARO is for business process orchestration. Neither leans on explicit control flow: ARO has `when` guards, `match`, `for each` and `while`, but a program is mostly a set of feature sets waiting to be triggered.
 
 ---
 

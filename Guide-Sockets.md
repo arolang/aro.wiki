@@ -6,37 +6,50 @@ ARO provides built-in TCP socket support for bidirectional real-time communicati
 
 ### Starting a Server
 
-Listen for TCP connections in Application-Start:
+Start a TCP socket server in `Application-Start` and give it a port in the config object:
 
 ```aro
 (Application-Start: Socket Server) {
-    Listen on port 9000 as <socket-server>.
+    Start the <socket-server> with { port: 9000 }.
     Log "Socket server listening on port 9000" to the <console>.
+
+    (* Keep the application running to process socket events *)
+    Keepalive the <application> for the <events>.
+
     Return an <OK: status> for the <startup>.
 }
 ```
 
 ### Connection Events
 
-Socket servers emit events for connection lifecycle:
+The socket server emits three events over its connection lifecycle:
 
 | Event | When Triggered |
 |-------|----------------|
-| `ClientConnected` | Client connects |
-| `DataReceived` | Data received from client |
-| `ClientDisconnected` | Client disconnects |
+| `ClientConnected` | A client connects |
+| `DataReceived` | Data arrives from a client |
+| `ClientDisconnected` | A client disconnects |
 
 ### Handling Connections
 
+Socket handlers all use the `Socket Event Handler` business activity. The
+feature-set **name** decides which event it handles: a name containing
+"Connect" handles connections, "Data"/"Message"/"Received" handles incoming
+data, and "Disconnect" handles disconnections.
+
+On a connection, the framework binds a `connection` object with `id` and
+`remoteAddress`:
+
 ```aro
-(Handle Connection: ClientConnected Handler) {
-    Extract the <connection-id> from the <event: connectionId>.
-    Extract the <remote-address> from the <event: remoteAddress>.
+(Handle Client Connected: Socket Event Handler) {
+    Extract the <client-id> from the <connection: id>.
+    Extract the <remote-address> from the <connection: remoteAddress>.
 
-    Log "Client connected: ${remote-address}" to the <console>.
+    Log "Client connected" to the <console>.
 
-    (* Send welcome message *)
-    Send the <welcome> to the <event: connection> with "Welcome to the server!".
+    (* Send a welcome message to the new client by its id *)
+    Create the <welcome> with "Welcome to the server!".
+    Send the <welcome> to the <client-id>.
 
     Return an <OK: status> for the <connection>.
 }
@@ -44,35 +57,41 @@ Socket servers emit events for connection lifecycle:
 
 ### Receiving Data
 
-```aro
-(Handle Data: DataReceived Handler) {
-    Extract the <data> from the <event: data>.
-    Extract the <connection> from the <event: connection>.
-    Extract the <connection-id> from the <event: connectionId>.
+On incoming data, the framework binds a `packet` object. Read the payload with
+`<packet: buffer>` (or `<packet: message>` for text), and the reply handle with
+`<packet: connection>`:
 
-    Log "Received from ${connection-id}: ${data}" to the <console>.
+```aro
+(Handle Data Received: Socket Event Handler) {
+    Extract the <data> from the <packet: buffer>.
+    Extract the <connection> from the <packet: connection>.
+
+    Log "Received data" to the <console>.
 
     (* Process the data *)
-    Process the <response> from the <data>.
+    Transform the <response> from the <data>.
 
-    (* Send response back *)
+    (* Send the response back to the sender *)
     Send the <response> to the <connection>.
 
-    Return an <OK: status> for the <data>.
+    Return an <OK: status> for the <packet>.
 }
 ```
 
 ### Handling Disconnections
 
+On a disconnect, the framework binds an `event` object with `connectionId` and
+`reason`:
+
 ```aro
-(Handle Disconnect: ClientDisconnected Handler) {
+(Handle Client Disconnected: Socket Event Handler) {
     Extract the <connection-id> from the <event: connectionId>.
     Extract the <reason> from the <event: reason>.
 
-    Log "Client ${connection-id} disconnected: ${reason}" to the <console>.
+    Log "Client disconnected" to the <console>.
 
     (* Clean up client state *)
-    Delete the <client-state> from the <client-registry> where id = <connection-id>.
+    Delete the <removed> from the <client-registry> where <id> is <connection-id>.
 
     Return an <OK: status> for the <disconnect>.
 }
@@ -82,12 +101,21 @@ Socket servers emit events for connection lifecycle:
 
 ### Connecting to a Server
 
-```aro
-(Connect to Server: External Service) {
-    Connect to <host: "192.168.1.100"> on port 8080 as <server-connection>.
+Use the `Connect` action for an outbound TCP connection. The host is a value,
+and the port is passed in the config object:
 
-    (* Send initial handshake *)
-    Send the <handshake> to the <server-connection> with { type: "hello", client: "my-app" }.
+```aro
+(Application-Start: Socket Client Demo) {
+    Create the <host> with "192.168.1.100".
+    Connect the <conn> to the <host> with { port: 8080 }.
+
+    (* Send an initial handshake *)
+    Create the <handshake> with { "type": "hello", client: "my-app" }.
+    Transform the <handshake-json: JSON> from the <handshake>.
+    Send the <handshake-json> to the <conn>.
+
+    (* Keep running to receive responses *)
+    Keepalive the <application> for the <events>.
 
     Return an <OK: status> for the <connection>.
 }
@@ -95,29 +123,39 @@ Socket servers emit events for connection lifecycle:
 
 ### Sending Data
 
+`Send` writes strings and byte buffers as they are. A record has to be rendered
+first — `Transform … : JSON` does it. (A `<message: JSON>` specifier on `Send`
+itself is ignored, and the record goes out as Swift's `["k": v]` debug spelling.)
+
 ```aro
-(Send Message: Messaging) {
-    Create the <message> with {
-        type: "chat",
-        content: <content>,
-        timestamp: <current-time>
-    }.
+Create the <message> with {
+    "type": "chat",
+    content: <content>
+}.
 
-    Send the <message: JSON> to the <server-connection>.
-
-    Return an <OK: status> for the <send>.
-}
+Transform the <message-json: JSON> from the <message>.
+Send the <message-json> to the <conn>.
 ```
+
+Keep dates out of the record you hand to `Transform … : JSON` — a `<now>` in
+there aborts the process on the JSON write. `Broadcast` renders dates as ISO-8601
+without complaint, so a timestamped record is fine to broadcast.
 
 ### Receiving Responses
 
-```aro
-(Handle Server Response: DataReceived Handler) {
-    Extract the <data> from the <event: data>.
-    Parse the <message: JSON> from the <data>.
-    Extract the <type> from the <message: type>.
+The client receives server data through the same `Socket Event Handler`
+pattern. On the client side, read the text payload with `<packet: message>`:
 
-    match <type> {
+```aro
+(Handle Data Received: Socket Event Handler) {
+    Extract the <data> from the <packet: message>.
+    Parse the <message: JSON> from the <data>.
+
+    (* "type" is a reserved word, so quote it in the specifier and bind a
+       differently-named result variable *)
+    Extract the <kind> from the <message: "type">.
+
+    match <kind> {
         case "ack" {
             Log "Message acknowledged" to the <console>.
         }
@@ -126,7 +164,7 @@ Socket servers emit events for connection lifecycle:
             Log <error> to the <console>.
         }
         case "data" {
-            Process the <result> from the <message: payload>.
+            Transform the <result> from the <message: payload>.
         }
     }
 
@@ -140,130 +178,101 @@ Socket servers emit events for connection lifecycle:
 
 ```aro
 (Application-Start: Echo Server) {
-    Listen on port 9000 as <echo-server>.
+    Start the <socket-server> with { port: 9000 }.
     Log "Echo server listening on port 9000" to the <console>.
+    Keepalive the <application> for the <events>.
     Return an <OK: status> for the <startup>.
 }
 
-(Echo Data: DataReceived Handler) {
-    Extract the <data> from the <event: data>.
-    Extract the <connection> from the <event: connection>.
+(Handle Data Received: Socket Event Handler) {
+    Extract the <data> from the <packet: buffer>.
+    Extract the <connection> from the <packet: connection>.
 
     (* Echo back the received data *)
     Send the <data> to the <connection>.
 
-    Return an <OK: status> for the <echo>.
+    Return an <OK: status> for the <packet>.
 }
 ```
 
-### Chat Server
+### Broadcast Chat Server
 
 ```aro
 (Application-Start: Chat Server) {
-    Listen on port 9000 as <chat-server>.
-    Create the <clients> with [].
-    Publish as <connected-clients> <clients>.
+    Start the <socket-server> with { port: 9000 }.
+    Keepalive the <application> for the <events>.
     Return an <OK: status> for the <startup>.
 }
 
-(Register Client: ClientConnected Handler) {
-    Extract the <connection> from the <event: connection>.
-    Extract the <connection-id> from the <event: connectionId>.
+(Handle Client Connected: Socket Event Handler) {
+    Extract the <client-id> from the <connection: id>.
+    Log "Client joined" to the <console>.
 
-    (* Add to connected clients *)
-    Store the <connection> into the <connected-clients> with id <connection-id>.
-
-    (* Notify others *)
-    Broadcast the <announcement> to the <chat-server> with "User joined".
+    (* Notify everyone. Broadcast reads the result variable, so bind it first —
+       a trailing `with "..."` is not the payload. *)
+    Create the <announcement> with "User joined".
+    Broadcast the <announcement> to the <socket-server>.
 
     Return an <OK: status> for the <registration>.
 }
 
-(Broadcast Message: DataReceived Handler) {
-    Extract the <message> from the <event: data>.
-    Extract the <sender-id> from the <event: connectionId>.
+(Handle Data Received: Socket Event Handler) {
+    Extract the <message> from the <packet: message>.
+    Extract the <sender-id> from the <packet: connection>.
 
-    Create the <broadcast> with {
-        from: <sender-id>,
+    Create the <envelope> with {
+        "from": <sender-id>,
         message: <message>,
-        timestamp: <current-time>
+        timestamp: <now>
     }.
 
-    (* Send to all connected clients *)
-    Broadcast the <broadcast: JSON> to the <chat-server>.
+    (* Send to all connected clients. Unlike Send, Broadcast serializes a
+       record to JSON by itself. *)
+    Broadcast the <envelope> to the <socket-server>.
 
-    Return an <OK: status> for the <broadcast>.
+    Return an <OK: status> for the <fanout>.
 }
 
-(Remove Client: ClientDisconnected Handler) {
+(Handle Client Disconnected: Socket Event Handler) {
     Extract the <connection-id> from the <event: connectionId>.
 
-    (* Remove from connected clients *)
-    Delete the <client> from the <connected-clients> where id = <connection-id>.
-
-    (* Notify others *)
-    Broadcast the <announcement> to the <chat-server> with "User left".
+    (* Notify remaining clients *)
+    Create the <farewell> with "User left".
+    Broadcast the <farewell> to the <socket-server>.
 
     Return an <OK: status> for the <removal>.
 }
 ```
 
-### Protocol Handler
+### Protocol Router
+
+Use a `match` expression to dispatch on a message type:
 
 ```aro
-(Handle Protocol: DataReceived Handler) {
-    Extract the <raw-data> from the <event: data>.
-    Extract the <connection> from the <event: connection>.
+(Handle Data Received: Socket Event Handler) {
+    Extract the <raw-data> from the <packet: buffer>.
+    Extract the <connection> from the <packet: connection>.
 
     (* Parse protocol message *)
     Parse the <message: JSON> from the <raw-data>.
-    Extract the <type> from the <message: type>.
-    Extract the <payload> from the <message: payload>.
+    Extract the <kind> from the <message: "type">.
 
-    match <type> {
+    match <kind> {
         case "ping" {
-            Send the <pong> to the <connection> with { type: "pong" }.
+            Create the <pong> with { "type": "pong" }.
+            Transform the <pong-json: JSON> from the <pong>.
+            Send the <pong-json> to the <connection>.
         }
         case "auth" {
-            Validate the <payload> for the <auth-schema>.
-            Send the <auth-success> to the <connection> with { type: "auth_ok" } when <validation> is success.
-            Send the <auth-failed> to the <connection> with { type: "auth_fail" } when <validation> is not success.
-        }
-        case "subscribe" {
-            Extract the <channel> from the <payload: channel>.
-            Subscribe the <connection> to the <channel>.
-            Send the <subscribed> to the <connection> with { type: "subscribed", channel: <channel> }.
-        }
-        case "publish" {
-            Extract the <channel> from the <payload: channel>.
-            Extract the <data> from the <payload: data>.
-            Publish the <data> to the <channel>.
+            Extract the <payload> from the <message: payload>.
+            Validate the <auth-valid> for the <payload>.
+            Create the <auth-ok> with { "type": "auth_ok" }.
+            Transform the <auth-json: JSON> from the <auth-ok>.
+            Send the <auth-json> to the <connection> when <auth-valid> is true.
         }
     }
 
-    Return an <OK: status> for the <protocol>.
-}
-```
-
-### Client Reconnection
-
-```aro
-(Application-Start: Resilient Client) {
-    Connect to <host: "server.example.com"> on port 9000 as <server>.
-    Return an <OK: status> for the <startup>.
-}
-
-(Handle Disconnect: ClientDisconnected Handler) {
-    Extract the <reason> from the <event: reason>.
-    Log "Disconnected: ${reason}. Reconnecting..." to the <console>.
-
-    (* Wait before reconnecting *)
-    Wait for 5 seconds.
-
-    (* Attempt reconnection *)
-    Connect to <host: "server.example.com"> on port 9000 as <server>.
-
-    Return an <OK: status> for the <reconnect>.
+    Return an <OK: status> for the <router-outcome>.
 }
 ```
 
@@ -272,17 +281,19 @@ Socket servers emit events for connection lifecycle:
 ### Text Data
 
 ```aro
-Send the <text> to the <connection> with "Hello, World!".
+Create the <text> with "Hello, World!".
+Send the <text> to the <connection>.
 ```
 
 ### JSON Data
 
 ```aro
 Create the <message> with {
-    type: "update",
+    "type": "update",
     data: { value: 42 }
 }.
-Send the <message: JSON> to the <connection>.
+Transform the <message-json: JSON> from the <message>.
+Send the <message-json> to the <connection>.
 ```
 
 ### Binary Data
@@ -294,112 +305,59 @@ Send the <binary> to the <connection>.
 
 ## Broadcasting
 
-### To All Clients
+Send a message to every connected client at once. `Broadcast` reads the value out
+of the result variable, so bind it first:
 
 ```aro
+Create the <message> with "Server notice".
 Broadcast the <message> to the <socket-server>.
 ```
 
-### To Specific Clients
+To reach a single client, send to its connection handle or id:
 
 ```aro
-(* Send to specific connection *)
+(* Reply to the sender within a data handler *)
+Extract the <connection> from the <packet: connection>.
 Send the <message> to the <connection>.
-
-(* Send to connection by ID *)
-Retrieve the <client> from the <connected-clients> where id = <client-id>.
-Send the <message> to the <client: connection>.
 ```
 
-## Connection Management
+## Clean Up on Shutdown
 
-### Tracking Connections
-
-```aro
-(Track Connection: ClientConnected Handler) {
-    Extract the <connection> from the <event: connection>.
-    Extract the <connection-id> from the <event: connectionId>.
-    Extract the <remote-address> from the <event: remoteAddress>.
-
-    Create the <client-info> with {
-        id: <connection-id>,
-        address: <remote-address>,
-        connection: <connection>,
-        connectedAt: <current-time>
-    }.
-
-    Store the <client-info> into the <client-registry>.
-
-    Return an <OK: status> for the <tracking>.
-}
-```
-
-### Closing Connections
-
-```aro
-(Kick Client: Admin Action) {
-    Extract the <client-id> from the <request: parameters>.
-    Retrieve the <client> from the <client-registry> where id = <client-id>.
-
-    Send the <kick-notice> to the <client: connection> with "You have been disconnected" when <client> is not empty.
-    Close the <client: connection> when <client> is not empty.
-    Delete the <client> from the <client-registry> where id = <client-id> when <client> is not empty.
-
-    Return an <OK: status> for the <kick>.
-}
-```
-
-## Best Practices
-
-### Handle Connection Errors
-
-```aro
-(Connect to Server: Client Setup) {
-    Connect to <host: "server.example.com"> on port 9000 as <server>.
-
-    Log "Failed to connect to server" to the <console> when <server> is empty.
-    Return a <ServiceUnavailable: status> for the <connection: error> when <server> is empty.
-
-    Return an <OK: status> for the <connection>.
-}
-```
-
-### Validate Incoming Data
-
-```aro
-(Handle Data: DataReceived Handler) {
-    Extract the <raw-data> from the <event: data>.
-
-    (* Validate data format *)
-    Parse the <message: JSON> from the <raw-data>.
-
-    Log "Invalid message format" to the <console> when <message> is empty.
-    Return an <OK: status> for the <validation> when <message> is empty.
-
-    Validate the <message> for the <message-schema>.
-
-    Send the <error> to the <event: connection> with { error: "Invalid message" } when <validation> is failed.
-    Return an <OK: status> for the <validation> when <validation> is failed.
-
-    (* Process valid message *)
-    Process the <result> from the <message>.
-    Return an <OK: status> for the <processing>.
-}
-```
-
-### Clean Up on Shutdown
+Stop the socket server in the `Application-End` handler:
 
 ```aro
 (Application-End: Success) {
     Log "Closing all connections..." to the <console>.
 
-    (* Notify all clients *)
-    Broadcast the <shutdown-notice> to the <socket-server> with "Server shutting down".
-
-    (* Close server *)
-    Close the <socket-server>.
+    (* Notify all clients, then stop the server *)
+    Create the <shutdown-notice> with "Server shutting down".
+    Broadcast the <shutdown-notice> to the <socket-server>.
+    Stop the <socket-server> with {}.
 
     Return an <OK: status> for the <shutdown>.
+}
+```
+
+## Best Practices
+
+### Validate Incoming Data
+
+```aro
+(Handle Data Received: Socket Event Handler) {
+    Extract the <raw-data> from the <packet: buffer>.
+    Extract the <connection> from the <packet: connection>.
+
+    (* Parse and validate *)
+    Parse the <message: JSON> from the <raw-data>.
+
+    Log "Invalid message format" to the <console> when <message> is null.
+    Return an <OK: status> for the <validation> when <message> is null.
+
+    Validate the <valid> for the <message>.
+
+    (* Process valid message *)
+    Transform the <result> from the <message> when <valid> is true.
+    Return an <OK: status> for the <processing>.
 }
 ```
 
@@ -407,4 +365,5 @@ Send the <message> to the <client: connection>.
 
 - [Events](Guide-Events) - Event-driven patterns
 - [HTTP Services](Guide-HTTP-Services) - HTTP communication
+- [WebSockets](Guide-WebSockets) - Browser-facing real-time messaging
 - [Application Lifecycle](Guide-Application-Lifecycle) - Startup and shutdown

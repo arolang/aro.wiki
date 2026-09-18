@@ -28,25 +28,39 @@ Read the <document: bytes> from the <file: "./report.pdf">.
 ### Dynamic Paths
 
 ```aro
-(GET /files/{name}: File API) {
-    Extract the <filename> from the <request: parameters>.
-    Read the <content> from the <file: "./uploads/${filename}">.
+(* operationId: getFile, path /files/{name} defined in openapi.yaml *)
+(getFile: File API) {
+    Extract the <filename> from the <pathParameters: name>.
+    (* String interpolation works in plain strings; build the path first,
+       then pass the variable to <file:> *)
+    Create the <file-path> with "./uploads/${filename}".
+    Read the <content> from the <file: file-path>.
     Return an <OK: status> with <content>.
 }
 ```
 
 ### Error Handling
 
+Reading a file that isn't there is a **runtime error**, not a null binding —
+`Cannot read the config: JSON from the file: ./config.json. File not found`. So
+you cannot test the result with `when <config> is null`; ask first with `Exists`
+and guard the read:
+
 ```aro
 (Load Config: Configuration) {
-    Read the <config: JSON> from the <file: "./config.json">.
+    Exists the <found> for the <file: "./config.json">.
 
-    Log "Config not found, using defaults" to the <console> when <config> is empty.
-    Create the <config> with {
+    Create the <defaults> with {
         port: 8080,
         debug: false
-    } when <config> is empty.
+    }.
 
+    (* Seed the file on first run, then read it unconditionally — Publish takes
+       no trailing guard, so there is only one thing to publish *)
+    Log "Config not found, seeding defaults" to the <console> when <found> is false.
+    Write the <defaults: JSON> to the <file: "./config.json"> when <found> is false.
+
+    Read the <config: JSON> from the <file: "./config.json">.
     Publish as <app-config> <config>.
     Return an <OK: status> for the <loading>.
 }
@@ -70,10 +84,22 @@ Write the <data: JSON> to the <file: "./export.json">.
 
 ### Appending
 
+`Append` adds to the end of a file, creating it if it isn't there. The content
+goes in the `with` clause:
+
 ```aro
-Store the <log-entry> into the <file: "./logs/app.log">.
-Store the <record> into the <file: "./data/records.csv">.
+Create the <log-entry> with "user signed in\n".
+Append the <appended> to the <file: "./logs/app.log"> with <log-entry>.
 ```
+
+Two shapes that look like they should work, and don't:
+
+- `Append the <log-entry> to the <file: "...">.` — reusing an already-bound name
+  as the result is rejected by `aro check` as an immutable rebind, even though
+  `Append` would have read that variable as the content. Pass the value through
+  `with` and give the result a fresh name.
+- `Store the <log-entry> into the <file: "...">.` — `Store` only writes to
+  repositories. Aimed at a file it does nothing at all, silently.
 
 ### Creating Directories
 
@@ -139,12 +165,18 @@ Write the <users> to "./docs/users.md".
 Write the <users> to "./backup/users.sql".
 
 (* Log file - date-prefixed entries *)
-Write the <message> to "./app.log" with "Server started".
-Append the <entry> to "./app.log" with "User logged in".
+Create the <message> with "Server started".
+Write the <message> to "./app.log".
+Append the <entry> to the <file: "./app.log"> with "User logged in".
 
 (* Environment file - uppercase keys with underscore nesting *)
 Write the <config> to "./.env".
 ```
+
+The bare-path form writes whatever the result variable holds. Only the
+`<file: "...">` object form also accepts a `with` clause, which is why the
+`Append` above is spelled that way — `Append the <entry> to "./app.log" with
+"..."` writes nothing.
 
 ### Reading with Format Detection
 
@@ -241,9 +273,11 @@ Read from one format, write to another:
 
 ## Deleting Files
 
+Delete binds a result and takes the target with `from`:
+
 ```aro
-Delete the <file: "./temp/cache.json">.
-Delete the <file: path>.
+Delete the <deleted> from the <file: "./temp/cache.json">.
+Delete the <deleted> from the <file: path>.
 ```
 
 ## Directory Operations
@@ -257,27 +291,28 @@ Create the <uploads-path> with "./uploads".
 List the <entries> from the <directory: uploads-path>.
 ```
 
-Filter with glob patterns:
+Filter with a glob pattern by giving it as a result specifier:
 
 ```aro
 Create the <src-path> with "./src".
-List the <aro-files> from the <directory: src-path> matching "*.aro".
+List the <aro-files: "*.aro"> from the <directory: src-path>.
 ```
 
-List recursively:
+List recursively with the `recursively` specifier:
 
 ```aro
 Create the <project-path> with "./project".
-List the <all-files> from the <directory: project-path> recursively.
+List the <all-files: recursively> from the <directory: project-path>.
 ```
 
 Each entry contains:
 - `name` - file or directory name
-- `path` - full path
+- `path` - **absolute** path
 - `size` - file size in bytes
 - `isFile` - true if file
 - `isDirectory` - true if directory
 - `modified` - last modification date
+- `created` - creation date
 
 ### Checking Existence
 
@@ -286,10 +321,11 @@ Check if a file exists:
 ```aro
 Exists the <found> for the <file: "./config.json">.
 
-when <found> is false {
-    Log "Config not found!" to the <console>.
-}
+Log "Config not found!" to the <console> when <found> == false.
 ```
+
+Conditions are trailing guards on a statement (`... when <condition>.`). For
+multi-statement branching, use a `match` expression.
 
 Check if a directory exists:
 
@@ -325,6 +361,9 @@ Get directory metadata:
 Stat the <dir-info> for the <directory: "./src">.
 ```
 
+`Stat` returns `name`, `path`, `size`, `isFile`, `isDirectory`, `created`,
+`modified`, plus `owner`, `group` and `permissions` (as `rwxr-xr-x`).
+
 ### Copying Files and Directories
 
 Copy a file:
@@ -359,28 +398,34 @@ Move a directory:
 Move the <directory: "./temp"> to the <destination: "./processed">.
 ```
 
+`Copy` and `Move` bind their result name, and here that name is `file` (or
+`directory`). Two of them in one feature set is an immutable-rebind error, so
+split a copy-then-move into separate feature sets.
+
 ### Appending to Files
 
 Append data to a file:
 
 ```aro
-Append the <log-line> to the <file: "./logs/app.log">.
+Create the <log-line> with "another line\n".
+Append the <appended> to the <file: "./logs/app.log"> with <log-line>.
 ```
 
-Creates the file if it doesn't exist.
+Creates the file if it doesn't exist. See [Appending](#appending) for the two
+spellings that look right and aren't.
 
 ## File Watching
 
 ### Starting a Watcher
 
-Watch directories for changes using the `Watch` action:
+Watch a directory for changes by starting the `file-monitor` service:
 
 ```aro
 (Application-Start: File Processor) {
     Log "Starting file processor" to the <console>.
 
     (* Watch the inbox directory for new files *)
-    Watch the <file-monitor> for the <directory> with "./inbox".
+    Start the <file-monitor> with "./inbox".
 
     (* Keep running until shutdown *)
     Keepalive the <application> for the <events>.
@@ -389,12 +434,12 @@ Watch directories for changes using the `Watch` action:
 }
 ```
 
-**Watch Syntax:**
+**Watcher Syntax:**
 ```aro
-Watch the <file-monitor> for the <directory> with "path".
+Start the <file-monitor> with "path".
 ```
 
-The `Watch` action:
+The `file-monitor` service:
 - Monitors the specified directory recursively
 - Emits events when files are created, modified, or deleted
 - Runs asynchronously (does not block execution)
@@ -409,6 +454,10 @@ Watchers emit events when files change:
 | `FileCreatedEvent` | New file created | `path` - file path |
 | `FileModifiedEvent` | Existing file modified | `path` - file path |
 | `FileDeletedEvent` | File deleted | `path` - file path |
+
+`<event: path>` is an **absolute** path, however the watched directory was
+spelled. Match on a suffix or a fragment (`contains "/uploads/"`), never against
+the relative form you passed to `Start`.
 
 ### Event Handler Naming Convention
 
@@ -456,20 +505,22 @@ Feature sets with business activity `File Event Handler` receive file events. Th
     Publish as <app-config> <config>.
 
     (* Watch for config changes *)
-    Watch the <file-monitor> for the <directory> with ".".
+    Start the <file-monitor> with ".".
 
-    Start the <http-server> on port <config: port>.
-    Wait for <shutdown-signal>.
+    Start the <http-server> with {}.
+    Keepalive the <application> for the <events>.
     Return an <OK: status> for the <startup>.
 }
 
 (Handle File Modified: File Event Handler) {
     Extract the <path> from the <event: path>.
 
-    Log "Reloading configuration..." to the <console> when <path> is "./config.json".
-    Read the <new-config: JSON> from the <file: "./config.json"> when <path> is "./config.json".
-    Publish as <app-config> <new-config> when <path> is "./config.json".
-    Log "Configuration reloaded" to the <console> when <path> is "./config.json".
+    (* Publish does not take a trailing guard, so guard the read/logs and
+       publish unconditionally. The event path is absolute — match a suffix. *)
+    Log "Reloading configuration..." to the <console> when <path> contains "config.json".
+    Read the <new-config: JSON> from the <file: "./config.json"> when <path> contains "config.json".
+    Publish as <app-config> <new-config>.
+    Log "Configuration reloaded" to the <console> when <path> contains "config.json".
 
     Return an <OK: status> for the <reload>.
 }
@@ -479,17 +530,19 @@ Feature sets with business activity `File Event Handler` receive file events. Th
 
 ```aro
 (Application-Start: Upload Processor) {
-    Watch the <file-monitor> for the <directory> with "./uploads".
-    Start the <http-server> on port 8080.
-    Wait for <shutdown-signal>.
+    Start the <file-monitor> with "./uploads".
+    Start the <http-server> with {}.
+    Keepalive the <application> for the <events>.
     Return an <OK: status> for the <startup>.
 }
 
-(POST /upload: Upload API) {
+(* operationId: uploadFile (defined in openapi.yaml) *)
+(uploadFile: Upload API) {
     Extract the <file-data> from the <request: body>.
     Extract the <filename> from the <request: headers.filename>.
 
-    Write the <file-data> to the <file: "./uploads/${filename}">.
+    Create the <upload-path> with "./uploads/${filename}".
+    Write the <file-data> to the <file: upload-path>.
 
     Return a <Created: status> with { filename: <filename> }.
 }
@@ -497,12 +550,13 @@ Feature sets with business activity `File Event Handler` receive file events. Th
 (Handle File Created: File Event Handler) {
     Extract the <path> from the <event: path>.
 
-    (* Only process files in uploads directory *)
-    Read the <content> from the <file: path> when <path> starts with "./uploads/".
-    Transform the <processed> from the <content> when <path> starts with "./uploads/".
-    Write the <processed> to the <file: "./processed/${filename}"> when <path> starts with "./uploads/".
-    Delete the <file: path> when <path> starts with "./uploads/".
-    Log "Processed: ${path}" to the <console> when <path> starts with "./uploads/".
+    (* Only process files in uploads directory. <path> is absolute, so match
+       the fragment rather than the "./uploads/" you passed to Start. *)
+    Read the <content> from the <file: path> when <path> contains "/uploads/".
+    Transform the <processed> from the <content> when <path> contains "/uploads/".
+    Write the <processed> to the <file: "./processed/output.txt"> when <path> contains "/uploads/".
+    Delete the <removed> from the <file: path> when <path> contains "/uploads/".
+    Log "Processed: ${path}" to the <console> when <path> contains "/uploads/".
 
     Return an <OK: status> for the <processing>.
 }
@@ -513,21 +567,25 @@ Feature sets with business activity `File Event Handler` receive file events. Th
 ```aro
 (Application-Start: Logging App) {
     (* Create log directory if needed *)
+    Create the <header> with "log opened".
     Write the <header> to the <file: "./logs/app.log">.
     Return an <OK: status> for the <startup>.
 }
 
 (Log Event: ApplicationEvent Handler) {
-    Extract the <event-type> from the <event: type>.
+    (* "type" is reserved: quote it in the specifier and avoid a "-type"
+       identifier segment *)
+    Extract the <event-kind> from the <event: "type">.
     Extract the <event-data> from the <event: data>.
 
     Create the <log-entry> with {
-        timestamp: <current-time>,
-        type: <event-type>,
+        "type": <event-kind>,
         data: <event-data>
     }.
 
-    Store the <log-entry: JSON> into the <file: "./logs/app.log">.
+    (* Append, not Store — Store only writes to repositories *)
+    Transform the <line: JSON> from the <log-entry>.
+    Append the <written> to the <file: "./logs/app.log"> with <line>.
     Return an <OK: status> for the <logging>.
 }
 ```
@@ -539,10 +597,13 @@ Feature sets with business activity `File Event Handler` receive file events. Th
     List the <files> from the <directory: "./inbox">.
 
     for each <file> in <files> {
-        Read the <content> from the <file: file>.
-        Process the <result> from the <content>.
-        Write the <result> to the <file: "./outbox/${file.name}">.
-        Delete the <file: file>.
+        Extract the <fpath> from the <file: path>.
+        Extract the <fname> from the <file: name>.
+        Read the <content> from the <file: fpath>.
+        Transform the <result> from the <content>.
+        Create the <out-path> with "./outbox/${fname}".
+        Write the <result> to the <file: out-path>.
+        Delete the <removed> from the <file: fpath>.
     }
 
     Return an <OK: status> for the <batch>.
@@ -575,14 +636,17 @@ Write the <data> to the <file: path>.
 
 ### Always Handle Missing Files
 
+A `Read` of a file that does not exist raises; it does not bind null. Ask first.
+
 ```aro
 (Load Data: Initialization) {
+    Exists the <found> for the <file: "./data.json">.
+
+    (* Seed the file with defaults on first run, then read it either way *)
+    Create the <defaults> with { items: [] }.
+    Write the <defaults: JSON> to the <file: "./data.json"> when <found> is false.
+
     Read the <data: JSON> from the <file: "./data.json">.
-
-    (* Handle missing file *)
-    Create the <data> with { items: [] } when <data> is empty.
-    Write the <data: JSON> to the <file: "./data.json"> when <data> is empty.
-
     Publish as <app-data> <data>.
     Return an <OK: status> for the <loading>.
 }
@@ -591,16 +655,23 @@ Write the <data> to the <file: path>.
 ### Validate File Types
 
 ```aro
-(POST /upload: Upload API) {
+(* operationId: uploadFile (defined in openapi.yaml) *)
+(uploadFile: Upload API) {
     Extract the <filename> from the <request: headers.filename>.
-    Extract the <content-type> from the <request: headers.Content-Type>.
 
-    (* Validate file type *)
-    when <content-type> is not "image/png" and <content-type> is not "image/jpeg" {
-        Return a <BadRequest: status> for the <invalid: file-type>.
-    }
+    (* A hyphenated header name cannot go in the dotted specifier — bind the
+       header map, then quote the name *)
+    Extract the <headers> from the <request: headers>.
+    Extract the <content-mime> from the <headers: "Content-Type">.
+    Extract the <data> from the <request: body>.
 
-    Write the <data> to the <file: "./uploads/${filename}">.
+    (* Validate file type with a trailing guard.
+       Note: an identifier segment cannot be the reserved word "type",
+       so name it <content-mime> rather than <content-type>. *)
+    Return a <BadRequest: status> for the <invalid: file-kind> when <content-mime> != "image/png" and <content-mime> != "image/jpeg".
+
+    Create the <upload-path> with "./uploads/${filename}".
+    Write the <data> to the <file: upload-path>.
     Return a <Created: status> with { filename: <filename> }.
 }
 ```
@@ -623,12 +694,12 @@ Read the <json: JSON> from the <file: "./config.json">.
 ```aro
 (Process File: Temporary Processing) {
     Read the <input> from the <file: "./input.txt">.
-    Write the <temp> to the <file: "./temp/processing.tmp">.
+    Write the <input> to the <file: "./temp/processing.tmp">.
 
-    Process the <result> from the <temp>.
+    Transform the <result> from the <input>.
 
     Write the <result> to the <file: "./output.txt">.
-    Delete the <file: "./temp/processing.tmp">.
+    Delete the <removed> from the <file: "./temp/processing.tmp">.
 
     Return an <OK: status> for the <processing>.
 }
@@ -636,6 +707,6 @@ Read the <json: JSON> from the <file: "./config.json">.
 
 ## Next Steps
 
-- [Sockets](sockets.html) - TCP communication
-- [Events](events.html) - Event-driven architecture
-- [Application Lifecycle](applicationlifecycle.html) - Startup and shutdown
+- [Sockets](Guide-Sockets) - TCP communication
+- [Events](Guide-Events) - Event-driven architecture
+- [Application Lifecycle](Guide-Application-Lifecycle) - Startup and shutdown

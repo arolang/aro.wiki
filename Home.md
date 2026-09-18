@@ -19,8 +19,11 @@ ARO is designed for building event-driven applications with clear, readable busi
 
 | Document | Description |
 |----------|-------------|
+| [Installation](Installation) | Getting the `aro` binary onto your machine |
 | [Getting Started](Getting-Started) | Install ARO and write your first application |
 | [A Tour of ARO](Language-Tour) | A comprehensive introduction to ARO's features |
+| [Start With ARO](Start-With-ARO) | A worked first project |
+| [Comparing ARO to Other Languages](Comparing-ARO-to-Other-Languages) | Where ARO sits next to Swift, Haskell, SQL and the rest |
 
 ### Language Guide
 
@@ -59,6 +62,7 @@ Detailed documentation of ARO language features:
 | [File System](Guide-File-System) | File I/O and directory watching |
 | [Sockets](Guide-Sockets) | TCP communication |
 | [Repositories](Guide-Repositories) | Data storage and management |
+| [Store Files](Guide-Store-Files) | File-backed repositories seeded from `.store` files |
 
 **Advanced**
 
@@ -66,6 +70,7 @@ Detailed documentation of ARO language features:
 |---------|-------------|
 | [Data Pipelines](Guide-Data-Pipelines) | Filter, Map, Reduce for collection processing |
 | [Streaming Execution](Guide-Streaming-Execution) | Process large datasets with constant memory |
+| [Streams and Materialization](Guide-Streams-and-Materialization) | Request bodies that stream vs. bodies that become values |
 | [Context-Aware Responses](Guide-Context-Aware-Responses) | Dynamic response generation |
 | [System Commands](Guide-System-Commands) | External command execution |
 | [Git](Guide-Git) | Native Git via libgit2: status, log, stage, commit, push/pull, clone, checkout, tag |
@@ -79,12 +84,25 @@ Formal language specification:
 | [Grammar](Reference-Grammar) | Complete EBNF grammar specification |
 | [Statements](Reference-Statements) | Statement types and syntax |
 | [Actions Reference](Reference-Actions) | Complete action verb reference |
+| [System Objects](Reference-System-Objects) | `console`, `request`, `file`, `git`, `env`, and the rest |
 
 ### Extending ARO
 
 | Document | Description |
 |----------|-------------|
 | [Action Developer Guide](Action-Developer-Guide) | Creating custom actions in Swift |
+| [User-Defined Actions](Guide-User-Defined-Actions) | `Application.<Name>` actions written in ARO itself |
+| [Package Manager](Guide-Package-Manager) | Installing and publishing plugins |
+| [Editor & AI Tooling Discovery](Guide-IDE-Tooling) | `aro lsp`, `aro mcp`, editor extensions |
+| [Notebooks & the REPL](Guide-Notebooks) | `aro repl`, `aro kernel`, Jupyter, `.repl` notebooks |
+| [REPL One-Liners](Guide-REPL-One-Liners) | Getting bare statements out of `aro ask` |
+| [`aro ask` Query Cookbook](Guide-aro-ask-Query-Cookbook) | Prompts that work |
+
+### Deployment
+
+| Document | Description |
+|----------|-------------|
+| [Linux Deployment](Guide-Linux-Deployment) | Static vs dynamic Swift runtime linking |
 
 ## Quick Example
 
@@ -109,9 +127,9 @@ aro run ./HelloWorld
 
 ## Resources
 
-- [Evolution Proposals](https://github.com/KrisSimon/aro/tree/main/Proposals) - Language design proposals
-- [Examples](https://github.com/KrisSimon/aro/tree/main/Examples) - Example applications
-- [GitHub Repository](https://github.com/KrisSimon/aro) - Source code
+- [Evolution Proposals](https://github.com/arolang/aro/tree/main/Proposals) - Language design proposals
+- [Examples](https://github.com/arolang/aro/tree/main/Examples) - Example applications
+- [GitHub Repository](https://github.com/arolang/aro) - Source code
 - [Mastodon](https://social.uitsmijter.io/@aro) - Daily language tips and updates
 
 ## Version

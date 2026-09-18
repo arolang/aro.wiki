@@ -87,8 +87,8 @@ Every ARO application needs exactly ONE `Application-Start` feature set. This is
     (* Log a startup message *)
     Log "Hello World API starting..." to the <console>.
 
-    (* Start the HTTP server on port 8000 *)
-    Start the <http-server> on <port> with 8000.
+    (* Start the HTTP server - the port is read from openapi.yaml (the contract is the source of truth) *)
+    Start the <http-server> with <contract>.
 
     (* Log ready message *)
     Log "Server running at http://localhost:8000" to the <console>.
@@ -103,7 +103,7 @@ Every ARO application needs exactly ONE `Application-Start` feature set. This is
 (* Optional: Handle graceful shutdown *)
 (Application-End: Success) {
     Log "Shutting down..." to the <console>.
-    Stop the <http-server> for the <application>.
+    Stop the <http-server> with <application>.
     Return an <OK: status> for the <shutdown>.
 }
 ```
@@ -133,12 +133,18 @@ The request handler is a feature set whose name **matches** the `operationId` fr
     (* Create the greeting message *)
     Create the <greeting> with "Hello World".
 
-    (* Return an OK response with the greeting *)
-    Return an <OK: status> with <greeting>.
+    (* Return an OK response shaped like the HelloResponse schema *)
+    Return an <OK: status> with { message: <greeting> }.
 }
 ```
 
 **Important:** The feature set name `sayHello` must exactly match the `operationId` in your OpenAPI contract. This is how ARO knows which code handles which endpoint.
+
+**Also important:** build the record the contract promised. `Return … with` a
+record sends that record as the JSON body; `Return … with` a bare scalar wraps
+it, so `Return an <OK: status> with <greeting>.` would send
+`{"value":"Hello World"}` — and the runtime prints a `[CONTRACT VIOLATION]`
+line because `HelloResponse` requires a `message` field.
 
 ---
 
@@ -156,8 +162,13 @@ aro run ./Examples/HelloWorldAPI
 You should see:
 ```
 Hello World API starting...
+[ARO] HTTP server using OpenAPI server: http://localhost:8000 (Local development server)
+HTTP Server started on port 8000
 Server running at http://localhost:8000
 ```
+
+The port comes from the first `servers:` URL in `openapi.yaml`. Drop the
+`servers:` block and the server falls back to port **8080**.
 
 ### Testing Your API
 
@@ -261,11 +272,15 @@ This creates a native executable in your application directory.
 | `Create` | Own | Create new data |
 | `Compute` | Own | Calculate/transform data |
 | `Validate` | Own | Check data validity |
-| `Store` | Export | Save to repository |
+| `Store` | Response | Save to repository |
 | `Return` | Response | Send response |
-| `Log` | Export | Write to console/log |
-| `Start` | Export | Start a service |
-| `Stop` | Export | Stop a service |
+| `Log` | Response | Write to console/log |
+| `Publish` | Export | Share a value with the business activity |
+| `Start` | Server | Start a service |
+| `Stop` | Server | Stop a service |
+
+`aro actions` prints this table for all 71 built-in actions, with their roles
+and legal prepositions; `aro actions <name>` explains one.
 
 ---
 
@@ -285,11 +300,22 @@ This creates a native executable in your application directory.
 
 ## Troubleshooting
 
-### "No openapi.yaml found"
-Make sure your application directory contains an `openapi.yaml` file. Without it, the HTTP server won't start.
+### `Error: Undefined variable: contract`
+There is no `openapi.yaml` in the application directory, so `<contract>` never
+gets bound. Add the contract, or drop the `Start the <http-server>` statement if
+this application is not a server.
 
-### "Missing ARO feature set handlers"
-Your `operationId` values don't match any feature set names. Ensure each `operationId` in your contract has a matching feature set.
+### `Error: Missing ARO feature set handlers for the following operations:`
+Your `operationId` values don't match any feature set names. Ensure each `operationId` in your contract has a matching feature set. This is checked when the server starts, not by `aro check`.
+
+### The application starts but nothing is listening
+`openapi.yaml` alone does not open a port. `Application-Start` must contain
+`Start the <http-server> with <contract>.`, and a `Keepalive` to stay up.
+
+### `[CONTRACT VIOLATION]` in the log
+The handler returned a body that does not match the response schema — usually a
+bare scalar (`{"value": …}`) where the schema wants a named field. Return a
+record: `Return an <OK: status> with { message: <greeting> }.`
 
 ### Server not responding
 Check that the port (8000) is not already in use by another application.

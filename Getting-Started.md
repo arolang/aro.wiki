@@ -7,16 +7,19 @@ This guide walks you through installing ARO and creating your first application.
 ### Prerequisites
 
 - macOS 13.0+ or Linux
-- Swift 6.0 or later
+- Swift 6.3 or later
 
 ### Building from Source
 
 ```bash
-git clone https://github.com/KrisSimon/aro.git
+git clone https://github.com/arolang/aro.git
 cd aro
 swift build -c release
 sudo cp .build/release/aro /usr/local/bin/
 ```
+
+Running interpreted programs needs nothing else. Compiling to a native binary
+with `aro build` needs LLVM as well — see [Installation](Installation).
 
 ## Your First ARO Application
 
@@ -77,10 +80,19 @@ paths:
 ```aro
 (Application-Start: Hello API) {
     Log "Hello API starting..." to the <console>.
+
+    (* Without this statement no port is opened, even with an openapi.yaml *)
+    Start the <http-server> with <contract>.
+
     Keepalive the <application> for the <events>.
     Return an <OK: status> for the <startup>.
 }
 ```
+
+`Start the <http-server> with <contract>.` is what actually binds the port.
+The contract supplies the routes *and* the port: the server listens on the port
+in the first `servers:` URL of `openapi.yaml`, or on **8080** when the contract
+declares no server.
 
 ### handlers.aro
 
@@ -91,16 +103,34 @@ paths:
 }
 ```
 
+Run it and call it:
+
+```bash
+aro run ./HelloAPI
+curl http://localhost:8080/hello
+# {"message":"Hello, World!"}
+```
+
+A `Return … with` a **record** becomes the JSON body as written. A `Return …
+with` a bare scalar is wrapped: `Return an <OK: status> with <greeting>.` sends
+`{"value":"Hello, World!"}`, which will not match a schema that requires a
+`message` field. Build the record you promised in the contract.
+
 ## CLI Commands
 
 ```bash
 aro run ./MyApp       # Run the application
 aro check ./MyApp     # Syntax validation
+aro test ./MyApp      # Run colocated tests
 aro build ./MyApp     # Compile to native binary
+aro repl              # Interactive REPL
 ```
+
+`aro --help` lists every subcommand; `aro help <subcommand>` explains one.
 
 ## Next Steps
 
 - [A Tour of ARO](Language-Tour)
 - [HTTP Services](Guide-HTTP-Services)
 - [Events](Guide-Events)
+- [Notebooks and the REPL](Guide-Notebooks)

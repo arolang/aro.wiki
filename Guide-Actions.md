@@ -22,17 +22,17 @@ These actions bring data from external sources into your feature set.
 Pull data from a structured source:
 
 ```aro
-Extract the <user-id> from the <request: parameters>.
+Extract the <user-id> from the <pathParameters: id>.
 Extract the <body> from the <request: body>.
 Extract the <email> from the <user: email>.
 Extract the <items> from the <order: lineItems>.
 ```
 
 **Common Sources:**
-- `<request: parameters>` - URL path parameters
-- `<request: query>` - Query string parameters
+- `<pathParameters: name>` - URL path parameters
+- `<queryParameters: name>` - Query string parameters
 - `<request: body>` - Request body
-- `<request: headers>` - HTTP headers
+- `<request: headers.Name>` - HTTP headers (there is no top-level `headers` object)
 - `<event: ...>` - Event data
 - Any variable with properties
 
@@ -72,15 +72,25 @@ Fetch data from a repository or data store:
 
 ```aro
 Retrieve the <user> from the <user-repository>.
-Retrieve the <user> from the <user-repository> where id = <user-id>.
-Retrieve the <orders> from the <order-repository> where status = "pending".
-Retrieve the <products> from the <product-repository> where category = <category>.
+Retrieve the <user> from the <user-repository> where <id> is <user-id>.
+Retrieve the <orders> from the <order-repository> where <status> is "pending".
+Retrieve the <products> from the <product-repository> where <category> is <category>.
 ```
+
+The `where` field is a **bracketed variable**. `is` (or `=`) matches for
+equality; `==`, `!=`, `<`, `<=`, `>`, `>=`, `in`, `between`, `contains`,
+`starts with`, `ends with` and `matches` are the other operators, and predicates
+chain with `and` / `or`.
+
+> On a repository `Retrieve`, a *single* non-equality predicate is currently
+> matched on equality
+> ([#565](https://git.ausdertechnik.de/arolang/aro/-/issues/565)). Retrieve
+> everything and `Filter` when you need `>` or `<` on stored records.
 
 **With Conditions:**
 ```aro
 Retrieve the <user> from the <user-repository>
-    where email = <email> and active = true.
+    where <email> == <email> and <active> == true.
 ```
 
 ### Request
@@ -167,30 +177,63 @@ Transform the <formatted-date> from the <date>.
 
 ### Validate
 
-Check data against rules:
+Validate evaluates a condition (or checks a value) and binds a **new** result
+variable you can branch on — it never rebinds the value being checked:
 
 ```aro
-Validate the <user-data> for the <user-schema>.
-Validate the <email> for the <email-pattern>.
-Validate the <order> for the <order-rules>.
+Validate the <data-valid> for <user-data>.
+Validate the <qty-check> for <quantity> > 0.
+Validate the <name-check> for <first-name> == "John".
 ```
 
-Validation can fail, which should be handled:
+Branch on the result with a `when` guard:
 
 ```aro
-Validate the <input> for the <schema>.
-Return a <BadRequest: status> with <validation: errors> when <validation> is failed.
+Validate the <input-valid> for <input>.
+Return a <BadRequest: status> for the <invalid: input> when <input-valid> == false.
 ```
 
 ### Compare
 
-Compare values:
+Compare two values into a **new** result — `Compare` never rebinds either
+operand, which immutability would not allow:
 
 ```aro
-Compare the <password-hash> against the <stored-hash>.
-Compare the <signature> against the <expected-signature>.
-Compare the <version> against the <minimum-version>.
+Compare the <hash-check> from the <password-hash> against the <stored-hash>.
+Compare the <signature-check> from the <signature> against the <expected-signature>.
+Compare the <ordering> from the <version> against the <minimum-version>.
 ```
+
+The result carries two qualifiers — `<result: matches>` is the boolean,
+`<result: result>` is `equal` / `less` / `greater`:
+
+```aro
+Return an <Unauthorized: status> for the <login> when <hash-check: matches> is false.
+```
+
+> The older two-operand spelling `Compare the <a> against the <b>.` parses but
+> fails at runtime; it tried to rebind its own first operand (GitLab #469).
+
+### Collection Actions
+
+Filter, project, order, group and aggregate a collection without writing a loop.
+Each binds a new collection, so stages chain by name:
+
+```aro
+Filter the <active> from the <users> where <status> is "active" and <tier> is "premium".
+Map    the <names> from the <users> with name.
+Sort   the <ranked> from the <users> by "score" descending.
+Group  the <country-groups> from the <users> by "country".
+Reduce the <total> from the <orders> with sum(<amount>).
+Reverse the <newest-first> for the <ordered>.
+```
+
+`Sort` on a list of records **requires** the `by` clause — sorting one without a
+key is an error, not a pass-through. `Map` takes a field *name*, not a
+per-element expression; for a per-element computation use `for each`
+(see [Control Flow](Guide-Control-Flow)).
+
+Full surface: [Data Pipelines](Guide-Data-Pipelines).
 
 ### Set
 
@@ -236,6 +279,10 @@ Return an <Unauthorized: status> for the <invalid: credentials>.
 
 **Status Codes:**
 
+Only the names below map to an HTTP code. Any other name (`UnprocessableEntity`,
+`TooManyRequests`, `InternalError`) is accepted syntactically and falls through
+to **200 OK** — check the spelling when a response comes back `200` unexpectedly.
+
 | Status | HTTP Code | Use Case |
 |--------|-----------|----------|
 | OK | 200 | Successful GET, PUT, PATCH |
@@ -247,7 +294,7 @@ Return an <Unauthorized: status> for the <invalid: credentials>.
 | Forbidden | 403 | Insufficient permissions |
 | NotFound | 404 | Resource not found |
 | Conflict | 409 | Resource conflict |
-| InternalError | 500 | Server error |
+| Error (or ServerError) | 500 | Server error |
 
 ### Throw
 
@@ -271,6 +318,14 @@ Save to a repository:
 Store the <user> into the <user-repository>.
 Store the <order> into the <order-repository>.
 Store the <log-entry> into the <audit-log>.
+```
+
+To patch a record that is already stored, `Update … into` rewrites it in place
+instead of a `Retrieve` → `Merge` → `Store` round trip:
+
+```aro
+Create the <patch> with { id: <user-id>, name: <new-name> }.
+Update the <patch> into the <user-repository> where <id> is <user-id>.
 ```
 
 ### Publish
@@ -330,9 +385,9 @@ Write the <data: JSON> to the <file: "./data.json">.
 Remove data:
 
 ```aro
-Delete the <user> from the <user-repository> where id = <user-id>.
-Delete the <file: "./temp.txt">.
-Delete the <sessions> from the <session-repository> where expired = true.
+Delete the <user> from the <user-repository> where <id> is <user-id>.
+Delete the <temp-file> from the <filesystem> where <path> is "./temp.txt".
+Delete the <sessions> from the <session-repository> where <expired> is true.
 ```
 
 ### Notify
@@ -445,7 +500,8 @@ Publish as <new-user> <user>.
 Emit a <UserCreated: event> with <user>.
 ```
 
-> For a detailed guide with complete examples, see [Chapter 6A: Export Actions](../Book/TheLanguageGuide/Chapter06A-ExportActions.md) in the Language Guide.
+> For the statement-level reference on each of these, see
+> [Reference: Actions](Reference-Actions).
 
 ## Terminal Actions
 
@@ -478,7 +534,7 @@ Select the <action> from the <actions> with "What would you like to do?".
 Clear the terminal screen:
 
 ```aro
-Clear the <terminal>.
+Clear the <screen> for the <terminal>.
 ```
 
 Use `Clear` to refresh the display between menu screens or after displaying output.
@@ -493,7 +549,7 @@ Use `Clear` to refresh the display between menu screens or after displaying outp
 }
 
 (Show Menu: Application Handler) {
-    Clear the <terminal>.
+    Clear the <screen> for the <terminal>.
     Create the <menu-items> with ["Add Task", "List Tasks", "Exit"].
     Select the <choice> from the <menu-items> with "Task Manager".
     Return an <OK: status> with <choice>.
@@ -506,12 +562,12 @@ These actions interact with runtime services.
 
 ### Start
 
-Start a service:
+Start a service. The service is configured with the `with` clause:
 
 ```aro
-Start the <http-server> on port 8080.
-Start the <scheduler>.
-Start the <background-worker>.
+Start the <http-server> with <contract>.
+Start the <file-monitor> with "./uploads".
+Start the <socket-server> with { port: 9000 }.
 ```
 
 ### Stop
@@ -519,26 +575,29 @@ Start the <background-worker>.
 Stop a service:
 
 ```aro
-Stop the <http-server>.
-Stop the <scheduler>.
-Stop the <background-worker>.
+Stop the <http-server> with <application>.
+Stop the <file-monitor> with <application>.
 ```
 
-### Watch
+### Watch (File Monitoring)
 
-Monitor a directory:
+Directory monitoring is driven by a file-monitor service. Start it with the path to
+watch, then handle the resulting file-system events in a `File Event Handler`
+feature set whose *name* contains `created`, `modified` or `deleted` — that name
+is what selects which events reach it, and a handler named anything else never
+runs (see [Events](Guide-Events)):
 
 ```aro
-Watch the <directory: "./uploads"> as <file-monitor>.
-Watch the <directory: "./config"> as <config-watcher>.
+Start the <file-monitor> with "./uploads".
 ```
 
 ### Listen
 
-Listen for connections:
+Register a listener for incoming events or connections:
 
 ```aro
-Listen on port 9000 as <socket-server>.
+Listen the <event-listener> for the <events: eventname>.
+Listen the <port-listener> for the <port: port-number>.
 ```
 
 ### Connect
@@ -546,8 +605,8 @@ Listen on port 9000 as <socket-server>.
 Connect to a service:
 
 ```aro
-Connect to <host: "localhost"> on port 5432 as <database>.
-Connect to <host: "redis.local"> on port 6379 as <cache>.
+Connect the <database> to the <host> with { port: 5432 }.
+Connect the <cache> to the <redis-address>.
 ```
 
 ### Close
@@ -555,8 +614,8 @@ Connect to <host: "redis.local"> on port 6379 as <cache>.
 Close connections:
 
 ```aro
-Close the <database-connections>.
-Close the <connection>.
+Close the <database-connections> from the <pool>.
+Close the <connection> with <session>.
 ```
 
 ### Call
@@ -583,12 +642,13 @@ Broadcast the <message> to the <socket-server>.
 Common pattern for request handlers:
 
 ```aro
-(POST /users: User API) {
+(* openapi.yaml maps POST /users -> operationId: createUser *)
+(createUser: User API) {
     (* Extract *)
     Extract the <user-data> from the <request: body>.
 
     (* Process *)
-    Validate the <user-data> for the <user-schema>.
+    Validate the <data-valid> for <user-data>.
     Create the <user> with <user-data>.
     Store the <user> into the <user-repository>.
 
@@ -602,10 +662,11 @@ Common pattern for request handlers:
 Pattern for GET requests:
 
 ```aro
-(GET /users/{id}: User API) {
+(* openapi.yaml maps GET /users/{id} -> operationId: getUser *)
+(getUser: User API) {
     (* Retrieve *)
-    Extract the <user-id> from the <request: parameters>.
-    Retrieve the <user> from the <user-repository> where id = <user-id>.
+    Extract the <user-id> from the <pathParameters: id>.
+    Retrieve the <user> from the <user-repository> where <id> is <user-id>.
 
     (* Transform (optional) *)
     Transform the <user-dto> from the <user>.
@@ -620,7 +681,8 @@ Pattern for GET requests:
 Pattern for event-driven updates:
 
 ```aro
-(POST /orders: Order API) {
+(* openapi.yaml maps POST /orders -> operationId: createOrder *)
+(createOrder: Order API) {
     Extract the <order-data> from the <request: body>.
     Create the <order> with <order-data>.
     Store the <order> into the <order-repository>.
@@ -637,3 +699,4 @@ Pattern for event-driven updates:
 - [Variables and Data Flow](Guide-Variables) - How data flows through actions
 - [Control Flow](Guide-Control-Flow) - Conditional execution
 - [Events](Guide-Events) - Event-driven patterns
+

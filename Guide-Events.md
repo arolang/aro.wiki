@@ -50,7 +50,7 @@ paths:
 ```aro
 (* Triggered by GET /users - matches operationId *)
 (listUsers: User API) {
-    Retrieve the <users> from the <repository>.
+    Retrieve the <users> from the <user-repository>.
     Return an <OK: status> with <users>.
 }
 
@@ -64,34 +64,41 @@ paths:
 (* Triggered by GET /users/123 *)
 (getUser: User API) {
     Extract the <id> from the <pathParameters: id>.
-    Retrieve the <user> from the <repository> where id = <id>.
+    Retrieve the <user> from the <user-repository> where <id> is <id>.
     Return an <OK: status> with <user>.
 }
 ```
 
 ### File System Events
 
-Triggered by file system changes:
+File system changes are delivered to feature sets whose business activity is
+`File Event Handler`. Unlike custom domain events, the **feature-set name**
+selects which file event is handled — by case-insensitive **substring**: a name
+containing `created`, `modified`, or `deleted` subscribes to the create, modify,
+or delete event respectively. A name containing none of the three subscribes to
+nothing. The payload exposes the affected `path`.
+
+> `FileRenamed` events are emitted by `Move` / `Rename` operations but have no
+> `File Event Handler` routing — there is no name that subscribes to them.
 
 ```aro
 (* File created *)
-(Process New File: FileCreated Handler) {
+(Handle File Created: File Event Handler) {
     Extract the <path> from the <event: path>.
     Read the <content> from the <file: path>.
-    Process the <result> from the <content>.
+    Log "Created: ${path}" to the <console>.
     Return an <OK: status> for the <processing>.
 }
 
 (* File modified *)
-(Reload Config: FileModified Handler) {
+(Handle File Modified: File Event Handler) {
     Extract the <path> from the <event: path>.
-    Read the <config> from the <file: path> when <path> is "./config.json".
-    Publish as <app-config> <config> when <path> is "./config.json".
+    Log "Modified: ${path}" to the <console>.
     Return an <OK: status> for the <reload>.
 }
 
 (* File deleted *)
-(Log Deletion: FileDeleted Handler) {
+(Handle File Deleted: File Event Handler) {
     Extract the <path> from the <event: path>.
     Log "File deleted: ${path}" to the <console>.
     Return an <OK: status> for the <logging>.
@@ -100,28 +107,38 @@ Triggered by file system changes:
 
 ### Socket Events
 
-Triggered by TCP connections:
+TCP socket events are delivered to feature sets whose business activity is
+`Socket Event Handler`. As with file events, the **feature-set name** selects
+which socket event is handled, by case-insensitive substring: `disconnect` wins
+first, then `connect`, then `data` / `message` / `received`.
+
+Each of the three binds a **different** object, not a common `<event>`:
+
+| Name contains | Binding | Fields |
+|---|---|---|
+| `disconnect` | `<event>` | `connectionId`, `reason` |
+| `connect` | `<connection>` | `id`, `remoteAddress` |
+| `data` / `message` / `received` | `<packet>` | `buffer` (the bytes), `connection` (the id) |
 
 ```aro
 (* Client connected *)
-(Handle Connection: ClientConnected Handler) {
-    Extract the <client-id> from the <event: connectionId>.
-    Extract the <address> from the <event: remoteAddress>.
+(Handle Client Connected: Socket Event Handler) {
+    Extract the <client-id> from the <connection: id>.
+    Extract the <address> from the <connection: remoteAddress>.
     Log "Client connected: ${address}" to the <console>.
-    Return an <OK: status> for the <connection>.
+    Return an <OK: status> for the <connected>.
 }
 
 (* Data received *)
-(Process Data: DataReceived Handler) {
-    Extract the <data> from the <event: data>.
-    Extract the <connection> from the <event: connection>.
-    Process the <response> from the <data>.
-    Send the <response> to the <connection>.
+(Handle Data Received: Socket Event Handler) {
+    Extract the <data> from the <packet: buffer>.
+    Extract the <client> from the <packet: connection>.
+    Send the <data> to the <client>.
     Return an <OK: status> for the <processing>.
 }
 
 (* Client disconnected *)
-(Handle Disconnect: ClientDisconnected Handler) {
+(Handle Client Disconnected: Socket Event Handler) {
     Extract the <client-id> from the <event: connectionId>.
     Log "Client disconnected: ${client-id}" to the <console>.
     Return an <OK: status> for the <cleanup>.
@@ -166,7 +183,7 @@ The `{repository-name}` must match a repository name (ending in `-repository`).
     Extract the <entityId> from the <event: entityId>.
     Extract the <repositoryName> from the <event: repositoryName>.
 
-    Compute the <message> from "[AUDIT] " + <repositoryName> + ": " + <changeType> + " (id: " + <entityId> + ")".
+    Compute the <message> from "[AUDIT] " ++ <repositoryName> ++ ": " ++ <changeType> ++ " (id: " ++ <entityId> ++ ")".
     Log <message> to the <console>.
 
     Return an <OK: status> for the <audit>.
@@ -181,7 +198,7 @@ The `{repository-name}` must match a repository name (ending in `-repository`).
     Extract the <oldValue> from the <event: oldValue>.
     Extract the <newValue> from the <event: newValue>.
 
-    Compute the <message> from "User changed: " + <changeType>.
+    Compute the <message> from "User changed: " ++ <changeType>.
     Log <message> to the <console>.
 
     (* Compare old and new values for updates *)
@@ -195,7 +212,8 @@ Multiple observers can respond to the same repository—they all execute indepen
 
 ### Handler Naming
 
-Event handlers include "Handler" in the business activity:
+Handlers for **custom domain events** name the event followed by "Handler" in
+the business activity:
 
 ```aro
 (Feature Name: EventName Handler)
@@ -203,20 +221,52 @@ Event handlers include "Handler" in the business activity:
 
 Examples:
 ```aro
-(Index Content: FileCreated Handler) { ... }
-(Reload Config: FileModified Handler) { ... }
-(Echo Data: DataReceived Handler) { ... }
-(Log Connection: ClientConnected Handler) { ... }
+(Send Welcome: UserCreated Handler) { ... }
+(Reserve Stock: OrderPlaced Handler) { ... }
+(Update Ledger: PaymentProcessed Handler) { ... }
+(Purge Cache: AccountDeleted Handler) { ... }
 ```
+
+Built-in file and socket events use their own patterns (`File Event Handler`
+and `Socket Event Handler`, selected by feature-set name) — see the File System
+Events and Socket Events sections above.
+
+### State Guards
+
+A handler can filter on a field of the event payload, declaratively, instead of
+guarding every statement in the body (ARO-0022). The guard goes immediately
+after `Handler`, with no space:
+
+```aro
+(* Only runs when the event's status field is "paid" *)
+(Process Payment: OrderUpdated Handler<status:paid>) {
+    Extract the <order-id> from the <event: id>.
+    Log <order-id> to the <console>.
+    Return an <OK: status> for the <processing>.
+}
+```
+
+Comma-separate values for OR:
+
+```aro
+(* Runs when status is "paid" OR "shipped" *)
+(Track Fulfillment: OrderUpdated Handler<status:paid,shipped>) {
+    Extract the <order-id> from the <event: id>.
+    Log <order-id> to the <console>.
+    Return an <OK: status> for the <tracking>.
+}
+```
+
+An unguarded `(All Updates: OrderUpdated Handler)` still sees every emission —
+guards add handlers, they do not take events away from anyone else.
 
 ### Accessing Event Data
 
 Use `Extract` to get event data:
 
 ```aro
-(Process Upload: FileCreated Handler) {
+(Process Upload: DocumentUploaded Handler) {
     Extract the <path> from the <event: path>.
-    Extract the <filename> from the <event: filename>.
 
     Read the <content> from the <file: path>.
     Transform the <processed> from the <content>.
@@ -228,26 +278,26 @@ Use `Extract` to get event data:
 
 ### Multiple Handlers
 
-Multiple handlers can respond to the same event:
+Multiple handlers can respond to the same custom event:
 
 ```aro
-(* Handler 1: Log the file *)
-(Log Upload: FileCreated Handler) {
+(* Handler 1: Log the upload *)
+(Log Upload: DocumentUploaded Handler) {
     Extract the <path> from the <event: path>.
     Log "File uploaded: ${path}" to the <console>.
     Return an <OK: status> for the <logging>.
 }
 
 (* Handler 2: Index the file *)
-(Index Upload: FileCreated Handler) {
+(Index Upload: DocumentUploaded Handler) {
     Extract the <path> from the <event: path>.
     Read the <content> from the <file: path>.
-    Store the <index-entry> into the <search-index>.
+    Store the <index-entry> into the <search-index-repository>.
     Return an <OK: status> for the <indexing>.
 }
 
 (* Handler 3: Notify admin *)
-(Notify Upload: FileCreated Handler) {
+(Notify Upload: DocumentUploaded Handler) {
     Extract the <path> from the <event: path>.
     Send the <notification> to the <admin-channel>.
     Return an <OK: status> for the <notification>.
@@ -292,6 +342,12 @@ All handlers execute independently when the event is emitted.
 
 State transition events are emitted automatically when the `Accept` action successfully transitions a state field. These events enable reactive programming around state changes.
 
+```aro
+(* This is what fires the observers below *)
+Create the <order> with { id: "o1", status: "draft" }.
+Accept the <transition: draft_to_placed> on <order: status>.
+```
+
 ### StateObserver Pattern
 
 Feature sets become state observers when their business activity matches the pattern:
@@ -302,6 +358,18 @@ Feature sets become state observers when their business activity matches the pat
 ```
 
 The `fieldName` filters which field's transitions to observe. The optional `<from_to_target>` filter restricts to a specific transition.
+
+There is a second, more general spelling that filters on any one transition
+field and binds the payload as `<event>` rather than `<transition>`:
+
+```aro
+(Feature Name: StateTransition Handler<toState:placed>)
+(Feature Name: StateTransition Handler<fromState:draft>)
+(Feature Name: StateTransition Handler<fieldName:status>)
+(Feature Name: StateTransition Handler<objectName:order>)
+```
+
+Both forms are live and both fire for the same transition.
 
 ### Example: Audit Logging (All Transitions)
 
@@ -367,7 +435,9 @@ Multiple observers can react to the same transition:
 
 (* Observer 3: Only on shipped -> delivered *)
 (Track Delivery: status StateObserver<shipped_to_delivered>) {
-    Increment the <delivery-counter> by 1.
+    Extract the <order-id> from the <transition: entityId>.
+    Create the <delivery> with { orderId: <order-id>, delivered: <now> }.
+    Store the <delivery> into the <delivery-repository>.
     Return an <OK: status> for the <analytics>.
 }
 ```
@@ -380,13 +450,14 @@ Beyond built-in events, you can define and emit your own domain events:
 
 ### Emitting Events
 
-Use the `Emit` action to publish custom events:
+Use the `Emit` action to publish custom events. It takes `with` or `to` — `for`
+is not a preposition `Emit` accepts:
 
 ```aro
 (createUser: User API) {
     Extract the <data> from the <request: body>.
     Create the <user> with <data>.
-    Store the <user> in the <user-repository>.
+    Store the <user> into the <user-repository>.
 
     (* Emit a domain event *)
     Emit a <UserCreated: event> with <user>.
@@ -453,12 +524,12 @@ error: Circular event chain detected: OrderPlaced → InventoryReserved → Orde
 ```aro
 (* BAD: Creates infinite loop *)
 (Handle Alpha: EventAlpha Handler) {
-    Emit the <EventBeta: event> for the <trigger>.
+    Emit an <EventBeta: event> with <trigger>.
     Return an <OK: status> for the <handler>.
 }
 
 (Handle Beta: EventBeta Handler) {
-    Emit the <EventAlpha: event> for the <trigger>.  (* Triggers Alpha again! *)
+    Emit an <EventAlpha: event> with <trigger>.  (* Triggers Alpha again! *)
     Return an <OK: status> for the <handler>.
 }
 ```
@@ -478,7 +549,7 @@ For applications that need to stay alive to process events (servers, file watche
     Log "Starting file watcher..." to the <console>.
 
     (* Start watching a directory *)
-    Watch the <directory: "./uploads"> as <file-monitor>.
+    Start the <file-monitor> with "./uploads".
 
     (* Keep the application running to process file events *)
     Keepalive the <application> for the <events>.
@@ -498,14 +569,14 @@ The `Keepalive` action:
 
 ```aro
 (* Good - single responsibility *)
-(Log File Upload: FileCreated Handler) {
+(Handle File Created: File Event Handler) {
     Extract the <path> from the <event: path>.
     Log "Uploaded: ${path}" to the <console>.
     Return an <OK: status> for the <logging>.
 }
 
 (* Avoid - too many responsibilities *)
-(Handle File: FileCreated Handler) {
+(Handle File Modified: File Event Handler) {
     (* Don't do logging, indexing, notifications, and analytics in one handler *)
 }
 ```
@@ -515,19 +586,20 @@ The `Keepalive` action:
 Events may be delivered multiple times:
 
 ```aro
-(Process File: FileCreated Handler) {
+(Process Upload: DocumentUploaded Handler) {
     Extract the <path> from the <event: path>.
 
     (* Check if already processed *)
-    Retrieve the <existing> from the <processed-files> where path = <path>.
+    Retrieve the <existing> from the <processed-files-repository> where <path> is <path>.
+    Compute the <seen-count: length> from <existing>.
 
     (* Already processed - skip *)
-    Return an <OK: status> for the <idempotent> when <existing> is not empty.
+    Return an <OK: status> for the <idempotent> when <seen-count> > 0.
 
     (* Process file *)
     Read the <content> from the <file: path>.
     Transform the <processed> from the <content>.
-    Store the <processed> into the <processed-files>.
+    Store the <processed> into the <processed-files-repository>.
     Return an <OK: status> for the <processing>.
 }
 ```
@@ -547,7 +619,7 @@ The runtime provides built-in deduplication for `CrawlPage` events. If the same 
         Emit a <CrawlPage: event> with <link>.
     }
 
-    Return an <OK: status>.
+    Return an <OK: status> for the <crawl>.
 }
 ```
 
@@ -560,12 +632,15 @@ If your use-case requires explicit control (larger cap, per-session reset, or re
     Extract the <url> from the <event: url>.
 
     (* Explicit dedup via repository *)
-    Retrieve the <seen> from the <visited-urls> where url = <url>.
-    Return an <OK: status> for the <skip> when <seen> is not empty.
+    Retrieve the <seen> from the <visited-urls-repository> where <url> is <url>.
+    Compute the <seen-count: length> from <seen>.
+    Return an <OK: status> for the <skip> when <seen-count> > 0.
 
-    Store the <visited> with { url: <url> } into the <visited-urls>.
+    Create the <visited> with { url: <url> }.
+    Store the <visited> into the <visited-urls-repository>.
     Fetch the <page> from <url>.
     (* ... *)
+    Return an <OK: status> for the <crawl>.
 }
 ```
 

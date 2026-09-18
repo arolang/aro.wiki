@@ -17,9 +17,37 @@ Call the <result> from the <service: method> with { key: value, ... }.
 | `method` | Method to invoke (e.g., `query`, `execute`, `transcode`) |
 | `args` | Key-value arguments |
 
+`Call` reaches **external** services only. The long-running services the runtime
+owns — the HTTP server, the socket server, the file monitor — are not called;
+they are driven by `Start`, `Stop`, `Listen`, `Connect`, `Broadcast` and `Close`.
+See [HTTP Services](Guide-HTTP-Services), [Sockets](Guide-Sockets) and
+[File System](Guide-File-System).
+
+### The Built-In `http` Service
+
+One service is registered before your code runs, so it works with no plugin at
+all. It takes `url`, and optionally `headers` and `body`:
+
+```aro
+Call the <response> from the <http: get> with { url: "https://example.com" }.
+Extract the <status> from the <response: status>.
+```
+
+Methods: `get`, `post`, `put`, `delete`, `patch`. For most outgoing HTTP the
+`Request` action is the friendlier surface — see [HTTP Client](Guide-HTTP-Client).
+
+Every other service name in this guide (`postgres`, `ffmpeg`, `counter`, …) is a
+service *you* supply. Calling a name nothing has registered is a runtime error:
+`Cannot call the users from the postgres: query.`
+
 ## Creating Custom Services
 
 Services are Swift types that implement the `AROService` protocol.
+
+> **Note:** `AROService` is retained for built-in services and is deprecated for
+> new work. A service you are adding today should be declared in a plugin —
+> see [Writing a Plugin](#writing-a-plugin) below, which reaches the same `Call`
+> surface without patching the runtime.
 
 ### Service Protocol
 
@@ -81,10 +109,10 @@ public struct PostgresService: AROService {
 
 ### Registration
 
-Services are registered with the `ServiceRegistry`:
+Services are registered with the `ExternalServiceRegistry`:
 
 ```swift
-try ServiceRegistry.shared.register(PostgresService())
+try ExternalServiceRegistry.shared.register(PostgresService())
 ```
 
 ### Usage in ARO
@@ -107,15 +135,20 @@ When ARO is distributed as a pre-compiled binary, users can add custom services 
 
 ### Plugin Structure
 
-Plugins can be either single Swift files or Swift packages with dependencies:
+Plugins live in a `Plugins/` directory, one subdirectory per plugin, each with
+a `plugin.yaml` manifest. A plugin can be a single Swift file or a Swift package
+with dependencies:
 
 **Simple Plugin (single file):**
 ```
 MyApp/
 ├── main.aro
 ├── openapi.yaml
-└── plugins/
-    └── MyService.swift
+└── Plugins/
+    └── my-service/
+        ├── plugin.yaml
+        └── src/
+            └── MyService.swift
 ```
 
 **Package Plugin (with dependencies):**
@@ -123,8 +156,9 @@ MyApp/
 MyApp/
 ├── main.aro
 ├── openapi.yaml
-└── plugins/
-    └── MyPlugin/
+└── Plugins/
+    └── my-plugin/
+        ├── plugin.yaml
         ├── Package.swift
         └── Sources/MyPlugin/
             └── MyService.swift
@@ -135,7 +169,7 @@ MyApp/
 Use the `AROPluginKit` SDK with the `@AROExport` macro and the `.service()` builder:
 
 ```swift
-// plugins/GreetingService/Sources/GreetingService/GreetingService.swift
+// Plugins/greeting-service/Sources/GreetingService/GreetingService.swift
 import AROPluginKit
 
 @AROExport
@@ -161,7 +195,7 @@ The `@AROExport` macro and the SDK generate all C ABI exports automatically — 
 For plugins that need external libraries, add a `Package.swift`:
 
 ```swift
-// plugins/ZipPlugin/Package.swift
+// Plugins/zip-plugin/Package.swift
 // swift-tools-version:5.9
 import PackageDescription
 
@@ -198,11 +232,13 @@ Built plugins are cached and only recompiled when source changes.
 ### Using Plugin Services
 
 ```aro
+(* The service name and method come from `.service("greeting", methods: [...])` *)
 (Application-Start: Plugin Demo) {
-    Call the <greeting> from the <myservice: greet> with {
+    Call the <response> from the <greeting: hello> with {
         name: "ARO Developer"
     }.
 
+    Extract the <greeting> from the <response: result>.
     Log <greeting> to the <console>.
 
     Return an <OK: status> for the <startup>.
@@ -215,9 +251,14 @@ Built plugins are cached and only recompiled when source changes.
 
 ```aro
 (Fetch Weather: External API) {
+    (* ${...} interpolates an ARO binding, not a shell variable — read the
+       environment through the <env> object first *)
+    Extract the <api-key> from the <env: WEATHER_API_KEY>.
+    Create the <auth> with "Bearer ${api-key}".
+
     (* Use the built-in Request action for HTTP calls *)
     Request the <weather> from "https://api.weather.com/current" with {
-        headers: { "Authorization": "Bearer ${API_KEY}" }
+        headers: { "Authorization": <auth> }
     }.
 
     Return an <OK: status> with <weather>.

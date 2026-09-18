@@ -7,20 +7,27 @@ ARO includes a Git-based package manager for installing and managing plugins.
 ### Install a Plugin
 
 ```bash
-aro add <git-url>[@ref]
+aro add <git-url> [--ref <tag-or-commit>] [--branch <branch>]
 ```
 
 Examples:
 ```bash
-# Install from Git URL
+# Install from an SSH or HTTPS Git URL
 aro add git@github.com:arolang/plugin-swift-hello.git
+aro add https://github.com/arolang/plugin-swift-hello.git
 
-# Install specific version
-aro add git@github.com:arolang/plugin-rust-csv.git@v1.0.0
+# Forge shorthand — `github:org/repo` expands to a full clone URL
+aro add github:arolang/plugin-swift-hello
 
-# Install from branch
-aro add git@github.com:arolang/plugin-python-markdown.git@main
+# Install a specific tag or commit
+aro add git@github.com:arolang/plugin-rust-csv.git --ref v1.0.0
+
+# Install from a branch
+aro add git@github.com:arolang/plugin-python-markdown.git --branch main
 ```
+
+> The version/branch is selected with the `--ref` and `--branch` options, not a
+> `@ref` suffix on the URL.
 
 ### Remove a Plugin
 
@@ -71,6 +78,34 @@ Restore plugins from `.aro-sources` file:
 aro plugins restore
 ```
 
+### Check Compatibility
+
+Check installed plugins against the current ARO version and verify the lock file:
+
+```bash
+aro plugins check
+```
+
+### Rebuild Native Plugins
+
+Recompile native (Swift/Rust/C/C++) plugins from source:
+
+```bash
+aro plugins rebuild            # all native plugins
+aro plugins rebuild my-plugin  # a single plugin
+```
+
+### Generate Plugin Docs
+
+Generate Markdown (or HTML) documentation from a plugin's metadata:
+
+```bash
+aro plugins docs my-plugin
+aro plugins docs my-plugin --html --output my-plugin.html
+```
+
+`aro plugins` with no subcommand defaults to `list`.
+
 ## Plugin Directory Structure
 
 Plugins are installed in the `Plugins/` directory:
@@ -97,7 +132,7 @@ Every plugin requires a `plugin.yaml` manifest:
 ```yaml
 name: my-plugin
 version: 1.0.0
-handle: MyPlugin           # PascalCase namespace (canonical, ARO-0095)
+handle: MyPlugin           # PascalCase namespace (canonical, GitLab #95)
 description: "Plugin description"
 author: "Author Name"
 license: MIT
@@ -130,7 +165,7 @@ dependencies:
 
 ### The `handle:` Field
 
-The root-level `handle:` field is the canonical way to declare the namespace under which a plugin's actions and qualifiers are exposed to ARO code (ARO-0095).
+The root-level `handle:` field is the canonical way to declare the namespace under which a plugin's actions and qualifiers are exposed to ARO code (GitLab #95).
 
 ```yaml
 name: plugin-collection

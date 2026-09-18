@@ -30,9 +30,33 @@ Extract the <user-id> from the <request: parameters>.
 Create a <user> with <user-data>.
 Return an <OK: status> for the <request>.
 Store the <order> into the <order-repository>.
-Retrieve the <user> from the <repository> where id = <user-id>.
-Start the <http-server> on port 8080.
+Retrieve the <user> from the <repository> where <id> is <user-id>.
+Start the <http-server> with <Contract>.
 ```
+
+### Namespaced Actions
+
+The action may carry a namespace. `Application.<Name>` calls a user-defined
+action — a feature set whose business activity is exactly `Action`
+(ARO-0081). A plugin handle works the same way (`Markdown.ToHTML`).
+
+```aro
+(DoubleValue: Action takes <number>) {
+    Extract the <n> from the <input: number>.
+    Compute the <doubled> from <n> * 2.
+    Return an <OK: status> with { doubled: <doubled> }.
+}
+
+(* Call site — the same shape as any other action *)
+(Application-Start: Demo) {
+    Application.DoubleValue the <result> from 21.
+    Extract the <answer> from the <result: doubled>.
+    Log <answer> to the <console>.
+    Return an <OK: status> for the <startup>.
+}
+```
+
+See [User-Defined Actions](Guide-User-Defined-Actions) for the full surface.
 
 ## Publish Statement
 
@@ -82,9 +106,15 @@ Action the <result> preposition the <object> when <condition>.
 | `<var> < <value>` | Less than |
 | `<var> >= <value>` | Greater or equal |
 | `<var> <= <value>` | Less or equal |
+| `<var> is a <Type>` | Type check (`<value> is a String`) |
+| `<var> contains <value>` | Membership / substring |
+| `<var> matches /re/` | Regex match |
 | `<cond1> and <cond2>` | Both true |
 | `<cond1> or <cond2>` | Either true |
 | `not <cond>` | Negation |
+
+> A repository `Retrieve` that matches nothing binds an empty list, so
+> `is empty` — not `is null` — is the guard that fires on a miss.
 
 ### Examples
 
@@ -96,7 +126,7 @@ Return a <NotFound: status> for the <missing: user> when <user> is empty.
 Send the <notification> to the <user: email> when <user: email> exists.
 
 (* Log admin access only for admins *)
-Log <admin-access> to the <audit> when <user: role> = "admin".
+Log <admin-access> to the <audit> when <user: role> is "admin".
 
 (* Early exit on invalid input *)
 Return a <BadRequest: status> for the <invalid: amount> when <amount> <= 0.
@@ -108,8 +138,9 @@ Grant the <access> for the <user> when <user: active> is true and <user: verifie
 ### Usage Pattern
 
 ```aro
-(PUT /users/{id}: User API) {
-    Extract the <user-id> from the <request: parameters>.
+(* openapi.yaml maps PUT /users/{id} -> operationId: updateUser *)
+(updateUser: User API) {
+    Extract the <user-id> from the <pathParameters: id>.
     Extract the <updates> from the <request: body>.
 
     (* Early exit guards *)
@@ -117,14 +148,17 @@ Grant the <access> for the <user> when <user: active> is true and <user: verifie
     Return a <BadRequest: status> for the <missing: data> when <updates> is empty.
 
     (* Continue with valid input *)
-    Retrieve the <user> from the <repository> where id = <user-id>.
+    Retrieve the <user> from the <user-repository> where <id> is <user-id>.
     Return a <NotFound: status> for the <missing: user> when <user> is empty.
 
     Transform the <updated-user> from the <user> with <updates>.
-    Store the <updated-user> into the <repository>.
+    Store the <updated-user> into the <user-repository>.
     Return an <OK: status> with <updated-user>.
 }
 ```
+
+A feature set is never named after a route — ARO is contract-first, so the name
+is the `operationId` and `openapi.yaml` holds the method and path.
 
 ## Match Statement
 
@@ -186,7 +220,7 @@ match <user: subscription> {
         Deduct the <credit> from the <user: account>.
     }
     case <premium> {
-        Notify the <user> about the <low-credits>.
+        Notify the <user> with <low-credits>.
         Grant the <basic-features> for the <user>.
     }
     case <basic> {
@@ -195,6 +229,67 @@ match <user: subscription> {
     otherwise {
         Redirect the <user> to the <subscription-page>.
     }
+}
+```
+
+## Iteration Statements
+
+### For-Each
+
+Visits every element of a collection, binding it for the duration of the block
+(ARO-0002 §4.1). The loop variable is scoped to the body and immutable.
+
+```
+for each <item> in <collection> { ... }
+for each <item> in <collection> where <condition> { ... }
+for each <item> at <index> in <collection> { ... }
+```
+
+`at` binds a zero-based index. `where` filters elements as they are visited —
+the body simply does not run for the ones that fail.
+
+```aro
+(Process Order: E-Commerce) {
+    Retrieve the <items> from the <order-repository>.
+
+    for each <item> in <items> {
+        Log <item: sku> to the <console>.
+    }
+
+    for each <item> in <items> where <item: available> is true {
+        Emit a <ItemReserved: event> with <item>.
+    }
+
+    for each <item> at <position> in <items> {
+        Log <position> to the <console>.
+    }
+
+    Return an <OK: status> for the <order>.
+}
+```
+
+### Parallel For-Each
+
+Runs the iterations concurrently. Completion order is non-deterministic, so the
+body must not depend on the order in which elements finish (ARO-0002 §4.2).
+
+```
+parallel for each <item> in <collection> { ... }
+parallel for each <item> in <collection> with <concurrency: 4> { ... }
+```
+
+`with <concurrency: N>` bounds how many iterations are in flight at once — the
+knob to reach for when the body calls a rate-limited external service.
+
+### While
+
+Repeats a block while its condition holds; `break.` leaves the innermost loop.
+
+```aro
+Compute the <n> from 1.
+while <n> <= 3 {
+    Log <n> to the <console>.
+    Compute the <n> from <n> + 1.
 }
 ```
 
@@ -212,19 +307,20 @@ Return [article] <status> [with <data>] [for <context>].
 
 | Status | HTTP Code | Usage |
 |--------|-----------|-------|
-| `OK` | 200 | Successful request |
+| `OK` (or `Success`) | 200 | Successful request |
 | `Created` | 201 | Resource created |
 | `Accepted` | 202 | Async operation started |
 | `NoContent` | 204 | Success, no body |
-| `BadRequest` | 400 | Invalid input |
+| `BadRequest` (or `Invalid`) | 400 | Invalid input |
 | `Unauthorized` | 401 | Auth required |
 | `Forbidden` | 403 | Access denied |
 | `NotFound` | 404 | Not found |
 | `Conflict` | 409 | Resource conflict |
-| `UnprocessableEntity` | 422 | Validation failed |
-| `TooManyRequests` | 429 | Rate limited |
-| `InternalError` | 500 | Server error |
-| `ServiceUnavailable` | 503 | Service down |
+| `Error` (or `ServerError`) | 500 | Server error |
+
+> These are the status names the runtime maps to HTTP codes. Any other name
+> (e.g. `UnprocessableEntity`, `TooManyRequests`) is accepted syntactically but
+> falls through to `200 OK`.
 
 ### Examples
 
@@ -245,7 +341,10 @@ Adds documentation to code.
 
 ```
 (* comment text *)
+// comment to end of line
 ```
+
+Block comments do **not** nest — the first `*)` closes the comment.
 
 ### Examples
 
@@ -257,7 +356,7 @@ Adds documentation to code.
    multi-line comment
 *)
 
-(* Comments can be (* nested *) *)
+// A line comment runs to the end of the line
 
 (Process Order: Order Processing) {
     (* Extract order data from request *)
@@ -274,23 +373,63 @@ Adds documentation to code.
 
 ## Where Clause
 
-Filters data in retrieval and deletion.
+Filters data in repository retrieval and deletion, and in the collection
+actions (`Filter`, `Reduce`, `for each`). The field name must be **bracketed**
+(`<field>`); an unbracketed field is a syntax error.
 
 ### Syntax
 
 ```
-... where <field> = <value>
-... where <field> = <value> and <field2> = <value2>
+... where <field> <operator> <value>
+... where <predicate> and <predicate>
+... where ( <predicate> or <predicate> ) and <predicate>
+... where <field> between <low> and <high>
 ```
+
+### Operators
+
+| Operator | Description | Example |
+|----------|-------------|---------|
+| `is`, `=`, `==` | Equality | `<status> is "active"` |
+| `is not`, `!=` | Inequality | `<role> is not "guest"` |
+| `<`, `<=`, `>`, `>=` | Comparison | `<age> >= 18` |
+| `in` | Set membership | `<status> in "pending,processing"` |
+| `not in` | Set exclusion | `<status> not in <excluded>` |
+| `between` | Inclusive range | `<price> between 10 and 100` |
+| `contains` | Substring | `<name> contains "test"` |
+| `starts with` | Prefix | `<email> starts with "admin"` |
+| `ends with` | Suffix | `<file> ends with ".pdf"` |
+| `matches` | Regex | `<email> matches /^admin@/i` |
+
+Predicates chain with `and` and `or`; `and` binds tighter, and parentheses
+group explicitly (ARO-0018 §2.2). `between lo and hi` is inclusive and desugars
+to two comparisons — the `and` after `lo` belongs to `between`, so the
+predicate still chains. A malformed clause (unknown operator, dangling `and`,
+unclosed parenthesis) is a check-time error naming the clause.
 
 ### Examples
 
 ```aro
-Retrieve the <user> from the <repository> where id = <user-id>.
-Retrieve the <orders> from the <repository> where status = "pending".
-Retrieve the <users> from the <repository> where role = "admin" and active = true.
-Delete the <sessions> from the <repository> where userId = <user-id>.
+Retrieve the <user> from the <repository> where <id> is <user-id>.
+Retrieve the <orders> from the <repository> where <status> is "pending".
+Retrieve the <users> from the <repository> where <role> is "admin" and <active> is true.
+Filter the <big-paid> from the <orders> where <status> is "paid" and <qty> > 2.
+Filter the <either> from the <orders> where (<status> is "open" or <qty> > 4) and <id> > 0.
+Filter the <mid> from the <orders> where <qty> between 2 and 4.
+Delete the <sessions> from the <repository> where <userId> is <user-id>.
 ```
+
+Two narrowings:
+
+- `Delete … where` keeps exactly **one** predicate — repository deletes address
+  rows by a single field/value pair, and a compound condition is rejected by
+  `aro check`. Chain single-predicate deletes, or `Filter` what should remain
+  and store it back.
+- On a repository `Retrieve`, a **single** predicate is currently matched on
+  equality whatever operator you write
+  ([#565](https://git.ausdertechnik.de/arolang/aro/-/issues/565)). Chained
+  predicates and the `Filter` action honour the operator, so
+  `Filter … where <amount> > 1000` is the reliable spelling today.
 
 ## With Clause
 
@@ -316,20 +455,29 @@ Log "Application started" to the <console>.
 
 ## On Clause
 
-Specifies ports for network operations.
+`on` is a preposition indicating location or attachment. There is **no**
+`on port` construct — network ports are passed in a `with { port: N }` object.
 
 ### Syntax
 
 ```
-... on port <number>
+Action the <result> on the <object> [with <config>].
 ```
 
 ### Examples
 
 ```aro
-Start the <http-server> on port 8080.
-Listen on port 9000 as <socket-server>.
-Connect to <host: "localhost"> on port 5432 as <database>.
+(* Attach a listener to a stream / channel *)
+Listen the <keyboard> to the <stdin>.
+
+(* Start a socket server — port comes from the with-object *)
+Start the <socket-server> with { port: 9000 }.
+
+(* Connect a socket client — port comes from the with-object *)
+Connect the <conn> to the <host> with { port: 5432 }.
+
+(* The HTTP server port comes from openapi.yaml, via <Contract> *)
+Start the <http-server> with <Contract>.
 ```
 
 ## When Clause
@@ -352,7 +500,16 @@ Send the <alert> to the <admin: email> when <errors> > <threshold>.
 
 ## Statement Order
 
-Statements execute sequentially from top to bottom:
+Statements *start* in source order, and a `Return` ends the feature set — no
+statement after it runs. What they do not necessarily do is *finish* in source
+order: a value-producing action may return a future that is forced at the first
+read of its result, so two independent statements overlap (ARO-0088). Effects —
+`Log`, `Store`, `Emit`, `Send`, `Publish`, `Return`, `Write` — never defer, so
+observable output stays in the order you wrote it. Set `ARO_NO_DEFER=1` to
+disable deferral entirely when you suspect an ordering bug. See
+[Concurrency](Guide-Concurrency) for the full model.
+
+The order below is therefore the order you read and reason in:
 
 ```aro
 (Process Request: Handler) {

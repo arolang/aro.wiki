@@ -2,6 +2,18 @@
 
 ARO's streaming execution engine enables processing of arbitrarily large datasets with constant memory usage. The runtime automatically optimizes data pipelines to process data incrementally rather than loading entire files into memory.
 
+> **Deferred execution is the default.** Value-producing actions — reads
+> (`Read`, `Retrieve`, `Request`, `Extract`, `Parse`, …) and pure
+> transformations (`Compute`, `Filter`, `Map`, `Reduce`, `Sort`, `Group`, …) —
+> return an `AROFuture` handle. The work *starts* at its statement and runs on a
+> dedicated executor; the program *waits* for it the first time something reads
+> the value (an effect's argument, a field access, a `when` guard, an export).
+> Effects never defer, so observable output stays in source order. Streaming and
+> pipeline fusion are optimizations layered on top, applied automatically.
+> `ARO_NO_DEFER=1` turns deferral off for diagnosis. See
+> [Concurrency](Guide-Concurrency) for the full model, and the `Streaming/`
+> components in `Sources/ARORuntime/`.
+
 ## The Problem with Eager Loading
 
 Consider this simple pipeline processing a 10GB CSV file:
@@ -50,13 +62,14 @@ Operations that consume the stream and produce a final result:
 
 Operations that inherently need the full dataset:
 
-| Operation | Reason |
-|-----------|--------|
-| `Sort` | Must see all elements to order them |
-| `GroupBy` | Must collect all elements per group |
-| `Distinct` | Must track all seen elements |
+| Operation | ARO spelling | Reason |
+|-----------|--------------|--------|
+| Sort | `Sort the <s> from the <xs> by "field".` | Must see all elements to order them |
+| GroupBy | `Group the <g> from the <xs> by "field".` | Must collect all elements per group |
+| Distinct | `Compute the <u: unique> from the <xs>.` | Must track all seen elements |
 
-Barrier operations use **spill-to-disk** strategies for datasets larger than memory.
+Barrier operations use **spill-to-disk** strategies for datasets larger than
+memory (`Streaming/ExternalSort`, `Streaming/SpillableHashMap`).
 
 ---
 
@@ -80,22 +93,18 @@ The runtime automatically:
 
 ---
 
-## Explicit Mode Control
+## Automatic Mode Selection
 
-For cases where you need explicit control, use qualifiers:
+There is no user-facing qualifier to force streaming or eager loading — the
+runtime decides automatically based on the input. Small inputs are loaded
+whole; large inputs (see [Streaming Heuristics](#streaming-heuristics)) are read
+incrementally. You write the same code either way:
 
 ```aro
-(* Force streaming (default behavior) *)
-<Read: streaming> the <data> from the <file: "huge.csv">.
-
-(* Force eager loading (loads entire file into memory) *)
-<Read: eager> the <data> from the <file: "small.csv">.
+Read the <data> from the <file: "huge.csv">.
+Filter the <filtered> from <data> where <status> = "active".
+Log <filtered> to the <console>.
 ```
-
-| Qualifier | Memory | Use Case |
-|-----------|--------|----------|
-| `streaming` (default) | O(1) constant | Large files, pipelines |
-| `eager` | O(n) full file | Small files, random access |
 
 ---
 
@@ -230,14 +239,14 @@ Different file formats have different streaming characteristics:
 
 ## Streaming Heuristics
 
-ARO automatically decides whether to stream based on file size:
+ARO automatically decides whether to stream based on the input size:
 
-| File Size | Default Mode | Reason |
-|-----------|--------------|--------|
-| < 10MB | Eager | Fast for small files |
-| >= 10MB | Streaming | Memory efficiency |
+| Input | Threshold | Constant |
+|-------|-----------|----------|
+| Files | ≥ 10 MB streams; smaller loads whole | `StreamingValue.fileSizeThreshold` = 10 000 000 |
+| In-memory collections | ≥ 10 000 elements streams | `StreamingValue.elementCountThreshold` = 10 000 |
 
-You can override this with explicit qualifiers when needed.
+This selection is fully automatic; there is no qualifier or flag to override it.
 
 ---
 
@@ -258,16 +267,19 @@ ARO's streaming execution follows these principles:
 
 1. **Transparent**: Same syntax, automatic optimization
 2. **Memory-Bounded**: O(1) memory for transformations
-3. **Lazy Evaluation**: Build pipeline, execute on drain
-4. **Spill-to-Disk**: Handle datasets larger than memory
-5. **Aggregation Fusion**: Single-pass multi-aggregation
+3. **Deferred evaluation**: value-producing actions return futures, forced on read (effects never defer)
+4. **Bounded pipelining**: a stream's producer runs at most `ARO_STREAM_PREFETCH` elements ahead of its consumer (default 2), so a fast source cannot outrun a slow body into memory
+5. **Spill-to-Disk**: Handle datasets larger than memory (see `Streaming/ExternalSort`, `Streaming/SpillableHashMap`)
+6. **Aggregation Fusion**: Single-pass multi-aggregation (see `Streaming/PipelineOptimizer`)
 
-For datasets that truly need random access or multiple iterations, use the `eager` qualifier explicitly.
+Mode selection is automatic — there is no eager qualifier to reach for.
 
 ---
 
 ## Related Topics
 
 - [Data Pipelines](Guide-Data-Pipelines) - Filter, Map, Reduce operations
+- [Concurrency](Guide-Concurrency) - deferral, force points, `parallel for each`
+- [Streams and Materialization](Guide-Streams-and-Materialization) - the same idea for HTTP request bodies
 - [File System](Guide-File-System) - File I/O operations
 - [Services](Guide-Services) - Service architecture

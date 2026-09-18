@@ -31,7 +31,7 @@ Compute the <color>   from 0xFF_00_FF.
 Compute the <flags>   from 0b1111_0000.
 ```
 
-Underscores may appear **between digits** only — never at the start or end of a literal, around the decimal point, or adjacent to an exponent marker. They are stripped during parsing and have no runtime effect (ARO-0052 / ARO-0056).
+Underscores may appear **between digits** only — never at the start or end of a literal, around the decimal point, or adjacent to an exponent marker. They are stripped during parsing and have no runtime effect (ARO-0082, which supersedes ARO-0056).
 
 Valid: `1_000`, `0xFF_FF_FF`, `0b1111_0000`, `3.141_592e10`.
 
@@ -163,7 +163,7 @@ Type annotations are optional but recommended when:
 (* Recommended: explicit types for external data *)
 Extract the <userId: String> from the <request: body>.
 Extract the <items: List<OrderItem>> from the <request: body>.
-Retrieve the <user: User> from the <user-repository> where id = <userId>.
+Retrieve the <user: User> from the <user-repository> where <id> is <userId>.
 ```
 
 ## Type Inference
@@ -189,7 +189,7 @@ The runtime throws a descriptive error:
 ```aro
 (Get User: API) {
     Extract the <id> from the <pathParameters: id>.
-    Retrieve the <user: User> from the <user-repository> where id = <id>.
+    Retrieve the <user: User> from the <user-repository> where <id> is <id>.
     (* If user doesn't exist, runtime throws: *)
     (* "Cannot retrieve the user from the user-repository where id = 123" *)
 
@@ -212,7 +212,7 @@ console.log(user.name);
 ARO code:
 
 ```aro
-Retrieve the <user> from the <user-repository> where id = <id>.
+Retrieve the <user> from the <user-repository> where <id> is <id>.
 Log <user: name> to the <console>.
 ```
 

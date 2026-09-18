@@ -30,6 +30,25 @@ HTTP Client                           ARO Application
     |                                        |
 ```
 
+## Enabling WebSocket
+
+WebSocket is **off** unless the HTTP server is started with a `websocket:` path.
+There is no default path — the path you name in the config is the only path that
+upgrades:
+
+```aro
+Start the <http-server> with { websocket: "/ws" }.
+```
+
+Startup confirms it:
+
+```
+HTTP Server started on port 8080 (WebSocket enabled on /ws)
+```
+
+With a plain `Start the <http-server> with {}.` the handshake is answered `404`
+and no handler ever fires.
+
 ## WebSocket Events
 
 Three events manage the WebSocket lifecycle:
@@ -57,8 +76,9 @@ The handler name determines which event triggers it:
 
 ```aro
 (Handle WebSocket Connect: WebSocket Event Handler) {
-    Extract the <connection-id> from the <event: id>.
+    Extract the <connection-id> from the <event: connectionId>.
     Extract the <path> from the <event: path>.
+    Extract the <remote-address> from the <event: remoteAddress>.
     Log "WebSocket client connected" to the <console>.
     Return an <OK: status> for the <connection>.
 }
@@ -68,7 +88,7 @@ The handler name determines which event triggers it:
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `id` | String | Unique connection identifier |
+| `connectionId` | String | Unique connection identifier |
 | `path` | String | WebSocket path (e.g., "/ws") |
 | `remoteAddress` | String | Client IP address |
 
@@ -89,6 +109,12 @@ The handler name determines which event triggers it:
 |----------|------|-------------|
 | `message` | String | Text message content |
 | `connectionId` | String | Sender's connection ID |
+
+> **Known limitation:** the handler fires with the right `connectionId`, but
+> `<event: message>` currently arrives as the still-masked frame payload —
+> unreadable bytes rather than the text the client sent. Until that is fixed,
+> drive server state over HTTP and keep the WebSocket for server-to-client
+> updates.
 
 ### Disconnection Handler
 
@@ -112,19 +138,33 @@ The handler name determines which event triggers it:
 
 ### Broadcast to All Clients
 
-Send a message to all connected WebSocket clients:
+`Broadcast` is the way to push to WebSocket clients:
 
 ```aro
 Broadcast the <message> to the <websocket>.
 ```
 
-Messages are automatically serialized to JSON if they are objects.
+Objects are serialized to JSON on the way out. The value has to be bound before
+you broadcast it — `Broadcast the <greeting> to the <websocket> with "hi".` sends
+nothing, because `Broadcast` reads the *result* variable, not the `with` clause.
+
+Broadcast from an HTTP route handler (or any feature set the server invokes).
+A `Broadcast` issued from inside a `WebSocket Event Handler` does not currently
+reach the connected clients, which is one more reason for the
+[HTTP-in, WebSocket-out](#use-http-for-commands-websocket-for-updates) shape
+below.
+
+There is no per-connection send: `Send the <msg> to the <connection-id>.` has no
+WebSocket path in the runtime and quietly goes nowhere. Reaching one client
+specifically means broadcasting an addressed message and letting the client
+filter it.
 
 ### Example: Broadcasting a New Message
 
 ```aro
 (postMessage: Chat API) {
-    Extract the <text> from the <request: body message>.
+    Extract the <body> from the <request: body>.
+    Extract the <text: message> from the <body>.
     Create the <message> with {
         text: <text>,
         createdAt: <now>
@@ -157,7 +197,7 @@ WebChat/
 ```aro
 (Application-Start: Web Chat) {
     Log "Starting Web Chat..." to the <console>.
-    Start the <http-server> with {}.
+    Start the <http-server> with { websocket: "/ws" }.
     Log "Server ready on http://localhost:8080" to the <console>.
     Log "WebSocket available on ws://localhost:8080/ws" to the <console>.
     Keepalive the <application> for the <events>.
@@ -263,7 +303,11 @@ function postMessage(text) {
 
 ## WebSocket Path
 
-By default, WebSocket connections are accepted on `/ws`:
+The path is whatever `Start` was given, and only that path upgrades:
+
+```aro
+Start the <http-server> with { websocket: "/ws" }.
+```
 
 ```javascript
 const ws = new WebSocket('ws://localhost:8080/ws');
@@ -288,7 +332,7 @@ Choose WebSocket for browser-based real-time features. Use TCP sockets for backe
 
 ```aro
 (Handle WebSocket Connect: WebSocket Event Handler) {
-    Extract the <id> from the <event: id>.
+    Extract the <id> from the <event: connectionId>.
     Extract the <remote> from the <event: remoteAddress>.
     Log "Client connected: " to the <console>.
     Log <remote> to the <console>.
@@ -328,7 +372,7 @@ This separates concerns and ensures reliable command delivery.
 - WebSocket uses SwiftNIO's WebSocket implementation
 - Available on macOS and Linux (not Windows)
 - JSON serialization is automatic for broadcast messages
-- Default path is `/ws`
+- The upgrade path comes from `Start the <http-server> with { websocket: "..." }`; without it, WebSocket is off
 
 ## Next Steps
 

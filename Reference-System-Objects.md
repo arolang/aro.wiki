@@ -78,6 +78,24 @@ You can also read environment variables inline in `when` guards and expressions:
 }
 ```
 
+### Command-Line Parameters
+
+| Identifier | Type | Description |
+|------------|------|-------------|
+| `parameter` | Source | Command-line parameters passed to the application |
+
+The `parameter` object exposes CLI arguments (ARO-0047). Use a string qualifier
+to read a named parameter, or omit it to get all parameters as a dictionary.
+
+```aro
+(* aro run . --url http://example.com --count 5 *)
+Extract the <url> from the <parameter: url>.
+Extract the <count> from the <parameter: count>.
+
+(* Read all parameters as a dictionary *)
+Extract the <all-params> from the <parameter>.
+```
+
 ### Git Repository
 
 | Identifier | Type | Description |
@@ -155,7 +173,31 @@ Write <data> to the <file: "./output.json">.
 Write <records> to the <file: "./export.csv">.
 ```
 
-Supported formats: `.json`, `.yaml`, `.yml`, `.csv`, `.xml`, `.toml`, `.ini`, `.plist`, `.sql`, `.env`, `.log`, `.txt`
+Supported formats: `.json`, `.jsonl`, `.ndjson`, `.yaml`, `.yml`, `.toml`, `.csv`, `.tsv`, `.xml`, `.md`, `.html`, `.txt`, `.sql`, `.log`, `.env`
+
+### Remote URLs
+
+| Identifier | Type | Description |
+|------------|------|-------------|
+| `url` | Bidirectional | HTTP endpoint addressed with the same `Read`/`Write` verbs as a file |
+
+`Read` from a URL performs an HTTP GET; `Write` to one performs an HTTP POST.
+Content-type detection and parsing follow the same rules as file I/O, so a
+local source and a remote one are interchangeable (ARO-0052).
+
+```aro
+Read the <users> from the <url: "https://api.example.com/users">.
+Write the <payload> to the <url: "https://api.example.com/events">.
+```
+
+### Terminal and Process
+
+| Identifier | Type | Description |
+|------------|------|-------------|
+| `terminal` | Sink | Terminal target for `Prompt`, `Clear`, `Show`, `Render` |
+| `command` | Source | Shell command target for `Execute` — `for the <command: "uptime">` |
+| `input` | Source | Arguments of a user-defined action — `<input: name>` (ARO-0081) |
+| `template` | Source | Named template for the template engine (ARO-0050) |
 
 ### HTTP Context (Request Handlers)
 
@@ -163,11 +205,10 @@ These objects are only available within HTTP request handler feature sets.
 
 | Identifier | Type | Description |
 |------------|------|-------------|
-| `request` | Source | Full HTTP request |
-| `pathParameters` | Source | URL path parameters |
+| `request` | Source | Full HTTP request — `method`, `path`, `headers`, `body`, … |
+| `pathParameters` | Source | URL path parameters (from the route template) |
 | `queryParameters` | Source | URL query parameters |
-| `headers` | Source | HTTP headers |
-| `body` | Source | Request body |
+| `body` | Source | Request body (shorthand for `<request: body>`) |
 
 ```aro
 (getUser: User API) {
@@ -177,11 +218,15 @@ These objects are only available within HTTP request handler feature sets.
     (* Access query parameters *)
     Extract the <limit> from the <queryParameters: limit>.
 
-    (* Access headers *)
-    Extract the <auth> from the <headers: Authorization>.
+    (* Access headers — through the request, with a dotted path *)
+    Extract the <auth> from the <request: headers.Authorization>.
+
+    (* …or bind the header map once and pick fields off it *)
+    Extract the <all-headers> from the <request: headers>.
+    Extract the <trace-id> from the <all-headers: x-trace-id>.
 
     (* Access request body *)
-    Extract the <data> from the <body>.
+    Extract the <data> from the <request: body>.
 
     (* Access full request *)
     Extract the <method> from the <request: method>.
@@ -189,6 +234,9 @@ These objects are only available within HTTP request handler feature sets.
     Return an <OK: status> with <user>.
 }
 ```
+
+> Headers have **no top-level object**. `<headers: Authorization>` and
+> `<headerParameters: …>` both fail at runtime — headers live under `request`.
 
 ### Event Context (Event Handlers)
 
@@ -291,7 +339,7 @@ Failed to read from system object 'redis': Connection refused
 
 ## See Also
 
-- [Guide: File System](Guide-File-System.md)
-- [Guide: HTTP Services](Guide-HTTP-Services.md)
-- [Guide: Events](Guide-Events.md)
-- [Action Developer Guide](Action-Developer-Guide.md)
+- [Guide: File System](Guide-File-System)
+- [Guide: HTTP Services](Guide-HTTP-Services)
+- [Guide: Events](Guide-Events)
+- [Action Developer Guide](Action-Developer-Guide)

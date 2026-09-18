@@ -13,22 +13,18 @@ Log <now> to the <console>.
 
 Output: `2025-12-29T15:20:49Z`
 
-### Timezone Support
+### Timezones: UTC only
 
-Access `<now>` in different timezones using qualifiers:
+`<now>` is always UTC, and there is currently no way to shift a date into
+another zone. The qualifier slot on `<now>` selects a **property** (below), not
+a timezone, so `<now: utc>`, `<now: local>` and `<now: Europe/Berlin>` all fail
+at runtime with `Undefined member`. `Extract the <t: timezone> from <now> with
+"America/New_York".` reads the date's own zone and ignores the `with` clause,
+so it answers `GMT`.
 
-```aro
-(* UTC (default) *)
-Log <now: utc> to the <console>.
-
-(* Local system time *)
-Log <now: local> to the <console>.
-
-(* IANA timezone names *)
-Log <now: Europe/Berlin> to the <console>.
-Log <now: America/New_York> to the <console>.
-Log <now: Asia/Tokyo> to the <console>.
-```
+ARO-0041 §"Timezone Support" specifies conversion; the runtime does not
+implement it. Convert at the edge — in the client, or in whatever renders the
+value — and keep ARO's dates in UTC.
 
 ## Date Properties
 
@@ -53,8 +49,17 @@ Extract the <minute> from the <now: minute>.
 (* Get second (0-59) *)
 Extract the <second> from the <now: second>.
 
-(* Get day of week (Sunday=1, Monday=2, ..., Saturday=7) *)
+(* Get day of week as a NAME - "Monday", "Tuesday", ... *)
 Extract the <day-of-week> from the <now: dayOfWeek>.
+
+(* Get day of year (1-366) *)
+Extract the <day-of-year> from the <now: dayOfYear>.
+
+(* Get ISO week of year (1-53) *)
+Extract the <week> from the <now: weekOfYear>.
+
+(* Get the date's timezone identifier - always "GMT" today *)
+Extract the <zone> from the <now: timezone>.
 
 (* Get Unix timestamp *)
 Extract the <timestamp> from the <now: timestamp>.
@@ -62,6 +67,9 @@ Extract the <timestamp> from the <now: timestamp>.
 (* Get ISO 8601 string *)
 Extract the <iso-string> from the <now: iso>.
 ```
+
+Property names are matched case-insensitively, so `<now: dayofweek>` works too.
+Anything outside this set is an `Undefined member` error at runtime.
 
 ## Parsing Dates
 
@@ -84,24 +92,34 @@ Supported formats:
 
 ## Date Formatting
 
-Format dates using pattern strings:
+The `format` qualifier renders a date as text:
 
 ```aro
-(* Format current date *)
-Compute the <formatted: format> from <now> with "MMMM dd, yyyy".
+Compute the <formatted: format> from <now>.
 (* Result: "December 29, 2025" *)
-
-Compute the <short-date: format> from <now> with "MMM dd, yyyy".
-(* Result: "Dec 29, 2025" *)
-
-Compute the <time-only: format> from <now> with "HH:mm:ss".
-(* Result: "15:20:49" *)
-
-Compute the <european: format> from <now> with "dd.MM.yyyy".
-(* Result: "29.12.2025" *)
 ```
 
+> **The `with "pattern"` clause is currently ignored**
+> ([#577](https://git.ausdertechnik.de/arolang/aro/-/issues/577)). All four of
+> these produce the same string — `"December 29, 2025"` — because the runtime
+> reads the pattern from a framework variable the `with` clause does not bind,
+> and falls back to its default long-date pattern:
+>
+> ```aro
+> Compute the <formatted: format> from <now> with "MMMM dd, yyyy".
+> Compute the <short-date: format> from <now> with "MMM dd, yyyy".
+> Compute the <time-only: format> from <now> with "HH:mm:ss".
+> Compute the <european: format> from <now> with "dd.MM.yyyy".
+> ```
+>
+> Until it is fixed, build other shapes from the date properties above —
+> `Extract the <y> from the <now: year>.` and friends, joined with `++` — or
+> use `<now: iso>` for a machine-readable rendering.
+
 ### Format Pattern Reference
+
+The patterns below are what `format` is *specified* to accept, and what it will
+accept once #577 is fixed. They are Foundation `DateFormatter` patterns.
 
 | Pattern | Description | Example |
 |---------|-------------|---------|
@@ -129,8 +147,8 @@ Create dates relative to another date using offset qualifiers:
 (* Add time *)
 Compute the <tomorrow: +1d> from <now>.
 Compute the <next-week: +7d> from <now>.
-Compute the <in-one-hour: +1h> from <now>.
-Compute the <in-30-minutes: +30m> from <now>.
+Compute the <one-hour-later: +1h> from <now>.
+Compute the <thirty-min-later: +30m> from <now>.
 
 (* Subtract time *)
 Compute the <yesterday: -1d> from <now>.
@@ -142,13 +160,18 @@ Compute the <one-hour-ago: -1h> from <now>.
 
 | Unit | Description | Example |
 |------|-------------|---------|
-| `s` | Seconds | `+30s`, `-10s` |
-| `m` | Minutes | `+15m`, `-5m` |
-| `h` | Hours | `+2h`, `-1h` |
-| `d` | Days | `+1d`, `-7d` |
-| `w` | Weeks | `+2w`, `-1w` |
-| `M` | Months | `+1M`, `-3M` |
-| `y` | Years | `+1y`, `-2y` |
+| `s`, `second`, `seconds` | Seconds | `+30s`, `-10s` |
+| `m`, `min`, `minute`, `minutes` | Minutes | `+15m`, `-5m` |
+| `h`, `hour`, `hours` | Hours | `+2h`, `-1h` |
+| `d`, `day`, `days` | Days | `+1d`, `-7d` |
+| `w`, `week`, `weeks` | Weeks | `+2w`, `-1w` |
+| `month`, `months` | Months | `+1month`, `-3months` |
+| `y`, `year`, `years` | Years | `+1y`, `-2y` |
+
+> **Write months out.** The unit is lowercased before it is matched, so the
+> `M`-for-months shorthand collides with `m`-for-minutes and loses:
+> `<x: +1M>` adds **one minute**, silently. `mo` is not recognised at all.
+> `+1month` / `+3months` is the spelling that works.
 
 ## Date Ranges
 
@@ -171,16 +194,21 @@ Extract the <end> from the <vacation: end>.
 
 ### Range Membership
 
-Check if a date falls within a range using `in` operator in when clauses:
+ARO has no `in` operator for ranges. Check whether a date falls inside a
+range by comparing it against the range endpoints in a guarded (`when`)
+statement. Extract the endpoints first, then compare with `<` / `>`:
 
 ```aro
-when <booking-date> in <vacation> {
-    Log "Booking is during vacation" to the <console>.
-}
+Extract the <range-start> from the <vacation: start>.
+Extract the <range-end> from the <vacation: end>.
 
-when <check-date> not in <vacation> {
-    Log "Date is outside vacation period" to the <console>.
-}
+(* Inside the range *)
+Log "Booking is during vacation" to the <console>
+    when <booking-date> > <range-start> and <booking-date> < <range-end>.
+
+(* Outside the range *)
+Log "Date is outside vacation period" to the <console>
+    when <check-date> < <range-start> or <check-date> > <range-end>.
 ```
 
 ## Date Distance
@@ -231,22 +259,19 @@ Extract the <pattern> from the <weekly: pattern>.
 
 ## Date Comparisons
 
-Compare dates in when clauses:
+Dates are compared with the ordinary relational operators (`<`, `>`, `<=`,
+`>=`) in a guarded (`when`) statement. There is no `before` / `after`
+keyword:
 
 ```aro
-(* Before/after comparisons *)
-when <booking-date> before <deadline> {
-    Log "Booking is before deadline" to the <console>.
-}
+(* "before" is < , "after" is > *)
+Log "Booking is before deadline" to the <console> when <booking-date> < <deadline>.
 
-when <event-date> after <now> {
-    Log "Event is in the future" to the <console>.
-}
+Log "Event is in the future" to the <console> when <event-date> > <now>.
 
 (* Combined with other conditions *)
-when <order-date> after <start> and <order-date> before <end> {
-    Log "Order is within the period" to the <console>.
-}
+Log "Order is within the period" to the <console>
+    when <order-date> > <start> and <order-date> < <end>.
 ```
 
 ## Complete Example
@@ -267,12 +292,10 @@ when <order-date> after <start> and <order-date> before <end> {
     Log <days-left> to the <console>.
 
     (* Check if booking is still open *)
-    when <now> before <deadline> {
-        Log "Bookings are still open!" to the <console>.
-    }
+    Log "Bookings are still open!" to the <console> when <now> < <deadline>.
 
-    (* Format deadline for display *)
-    Compute the <formatted-deadline: format> from <deadline> with "MMMM dd, yyyy".
+    (* Format deadline for display - long date, see #577 above *)
+    Compute the <formatted-deadline: format> from <deadline>.
     Log <formatted-deadline> to the <console>.
 
     (* Create weekly reminder schedule *)
@@ -286,18 +309,18 @@ when <order-date> after <start> and <order-date> before <end> {
 
 ## Best Practices
 
-1. **Always use UTC for storage** - Store dates in UTC and convert to local time only for display.
+1. **Everything is UTC** - ARO has no timezone conversion, so treat every date it produces or parses as UTC and convert at the display edge.
 
-2. **Use ISO 8601 for exchange** - When sending dates between systems, use ISO 8601 format.
+2. **Use ISO 8601 for exchange** - When sending dates between systems, use `<date: iso>`.
 
 3. **Validate date ranges** - Ensure start dates come before end dates when creating ranges.
 
-4. **Handle timezone carefully** - Be explicit about timezones when working with dates across regions.
+4. **Spell out `month`** - `+1M` is one minute, not one month (see [Offset Units](#offset-units)).
 
 5. **Use recurrence for scheduling** - Prefer recurrence patterns over manual date calculations for repeating events.
 
 ## See Also
 
-- [Advanced Features Specification](https://github.com/KrisSimon/aro/blob/main/Proposals/ARO-0010-advanced-features.md) - Date/time handling specification
+- [Advanced Features Specification](https://github.com/arolang/aro/blob/main/Proposals/ARO-0010-advanced-features.md) - Date/time handling specification
 - [Guide: Computations](Guide-Computations)
 - [Guide: Control Flow](Guide-Control-Flow)

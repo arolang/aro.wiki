@@ -2,6 +2,16 @@
 
 This guide explains how to extend ARO with custom actions. Actions are the fundamental building blocks that implement ARO verbs like `Extract`, `Create`, `Return`, etc.
 
+**Three ways to add behaviour, in order of how much you have to own:**
+
+| You want | Reach for |
+|----------|-----------|
+| Reusable logic written in ARO itself | A feature set whose activity is `Action`, called as `Application.<Name>` — see [User-Defined Actions](Guide-User-Defined-Actions) |
+| A verb backed by Swift, Rust, C or Python, shipped as a package | A **plugin** (ARO-0087) — `aro new plugin`, then the `@AROExport` / `AROPlugin` builder; see [Package Manager](Guide-Package-Manager) |
+| A verb built into the runtime itself | `ActionImplementation`, the subject of this guide |
+
+Most extensions are one of the first two. Read on for the third.
+
 ## Table of Contents
 
 1. [Understanding Actions](#understanding-actions)
@@ -79,17 +89,19 @@ Actions are categorized by semantic role:
 
 | Role | Description | Example Verbs |
 |------|-------------|---------------|
-| `request` | Request data from external sources | Extract, Retrieve, Request, Query |
-| `own` | Create or modify owned data | Create, Compute, Transform, Validate |
-| `response` | Send results or responses | Return, Respond, Reply |
-| `export` | Export or publish data | Store, Publish, Log, Send |
+| `request` | External → internal (data enters the feature set) | Extract, Parse, Retrieve, Fetch, Probe, Pull, Clone |
+| `own` | Internal → internal (transform owned data) | Compute, Validate, Compare, Create, Transform, Stage, Checkout |
+| `response` | Internal → external (produce a response) | Return, Throw |
+| `export` | Make data globally accessible / export it | Publish, Store, Log, Send, Emit, Commit, Push, Tag |
+| `server` | Service lifecycle operations | Start, Stop, Connect, Close |
 
 ```swift
-public enum ActionRole: String, Sendable {
-    case request
-    case own
-    case response
-    case export
+public enum ActionRole: String, Sendable, CaseIterable {
+    case request    // External -> Internal (Extract, Retrieve, Parse, Fetch, Pull, Clone)
+    case own        // Internal -> Internal (Compute, Validate, Create, Transform, Stage, Checkout)
+    case response   // Internal -> External (Return, Throw)
+    case export     // Publish / export (Publish, Store, Log, Emit, Commit, Push, Tag)
+    case server     // Service operations (Start, Stop, Connect, Close)
 }
 ```
 
@@ -101,56 +113,72 @@ Choose the role that best describes your action's primary purpose.
 
 ### ResultDescriptor
 
-Information about the result variable:
+Describes the result of an ARO statement. For `<user: identifier>`, `base` is
+`"user"` and `specifiers` is `["identifier"]`.
 
 ```swift
-public struct ResultDescriptor: Sendable {
-    public let identifier: String   // Variable name to bind (e.g., "user-id")
-    public let typeHint: String?    // Optional type (e.g., "JSON")
-    public let article: String      // "a", "an", or "the"
+public struct ResultDescriptor: Sendable, Equatable, CustomStringConvertible {
+    /// The base name — the variable to bind (e.g., "user-id")
+    public let base: String
+
+    /// Type specifiers from the qualified noun (e.g., ["identifier"])
+    public let specifiers: [String]
+
+    /// Source location for error reporting
+    public let span: SourceSpan
+
+    /// Convenience: "base: spec1.spec2" for display
+    public var fullName: String { get }
 }
 ```
 
 ### ObjectDescriptor
 
-Information about the object clause:
+Describes the object clause. For `from the <request: body>`, `preposition` is
+`.from`, `base` is `"request"`, and `specifiers` is `["body"]`.
 
 ```swift
-public struct ObjectDescriptor: Sendable {
-    public let preposition: Preposition   // from, to, into, with, for
-    public let sourceType: SourceType     // variable, literal, repository, etc.
-    public let identifier: String         // Source identifier
-    public let qualifier: String?         // Qualifier after ":" (e.g., "body" in "request: body")
-    public let condition: Condition?      // Optional where clause
+public struct ObjectDescriptor: Sendable, Equatable, CustomStringConvertible {
+    /// The preposition connecting the action to its object
+    public let preposition: Preposition
+
+    /// The base name — the source variable/resource (e.g., "request")
+    public let base: String
+
+    /// Type specifiers from the qualified noun (e.g., ["body"])
+    public let specifiers: [String]
+
+    /// Source location for error reporting
+    public let span: SourceSpan
+
+    /// Convenience: dotted key path "base.spec1.spec2" for nested access
+    public var keyPath: String { get }
+
+    /// True when the preposition references an external source (`from`, `via`)
+    public var isExternalReference: Bool { get }
 }
 ```
 
-### Source Types
-
-```swift
-public enum SourceType: String, Sendable {
-    case variable       // Reference to a bound variable
-    case literal        // Literal string value
-    case repository     // Repository reference
-    case service        // Service reference
-    case event          // Event data reference
-    case request        // HTTP request data
-    case file           // File reference
-}
-```
+> There is no `sourceType`, `qualifier`, or `condition` field. Resolve a value
+> from an object with `context.resolveWithSpecifiers(object.base, specifiers:
+> object.specifiers)`, or use the `resolveString(base:specifiers:excluding:
+> field:action:)` helper when the value may be either a variable reference or a
+> literal.
 
 ### Prepositions
 
 ```swift
-public enum Preposition: String, Sendable {
-    case from     // Source of data
-    case to       // Destination for data
-    case into     // Storage target
-    case with     // Additional data/parameters
-    case forPrep  // Purpose or target
-    case via      // Method or channel
-    case at       // Location reference
-    case on       // Target for operations
+public enum Preposition: String, Sendable, CaseIterable {
+    case from = "from"          // External source
+    case `for` = "for"          // Purpose / target
+    case against = "against"    // Comparison
+    case to = "to"              // Destination
+    case into = "into"          // Transformation target
+    case via = "via"            // Through / channel
+    case with = "with"          // Accompaniment / parameters
+    case on = "on"              // Location / attachment (e.g. "on port 8080")
+    case at = "at"              // Location / path
+    case by = "by"              // Delimiter / grouping (e.g. "by /,/")
 }
 ```
 
@@ -158,33 +186,44 @@ public enum Preposition: String, Sendable {
 
 ## Execution Context
 
-The `ExecutionContext` provides access to runtime services:
+The `ExecutionContext` provides access to runtime services. It is composed from
+a set of focused protocols (`VariableBinding`, `ServiceRegistryAccess`,
+`RepositoryAccess`, `ResponseManagement`, `EventEmission`, `ContextMetadata`,
+`WaitStateSignaling`, `OutputFormatting`, `TemplateBuffering`) — a test double
+may conform to just the one(s) it needs. The commonly used members:
 
 ```swift
-public protocol ExecutionContext: AnyObject, Sendable {
-    // Variable Management
-    func resolve<T: Sendable>(_ name: String) -> T?
-    func require<T: Sendable>(_ name: String) throws -> T
-    func bind(_ name: String, value: any Sendable)
-    func exists(_ name: String) -> Bool
+public protocol ExecutionContext:
+    VariableBinding, ServiceRegistryAccess, RepositoryAccess,
+    ResponseManagement, EventEmission, ContextMetadata,
+    WaitStateSignaling, OutputFormatting, TemplateBuffering,
+    AnyObject, Sendable {}
 
-    // Service Access
-    func service<S>(_ type: S.Type) -> S?
+// VariableBinding
+func resolve<T: Sendable>(_ name: String) -> T?
+func resolveAny(_ name: String) -> (any Sendable)?
+func require<T: Sendable>(_ name: String) throws -> T   // throws .undefinedVariable
+func bind(_ name: String, value: any Sendable)
+func exists(_ name: String) -> Bool
 
-    // Repository Access
-    func repository<T>(named: String) -> (any Repository<T>)?
+// ServiceRegistryAccess
+func service<S>(_ type: S.Type) -> S?
 
-    // Response Management
-    func setResponse(_ response: Response)
-    func getResponse() -> Response?
+// RepositoryAccess
+func repository<T: Sendable>(named: String) -> (any Repository<T>)?
 
-    // Event Emission
-    func emit(_ event: any RuntimeEvent)
+// ResponseManagement
+func setResponse(_ response: Response)
+func getResponse() -> Response?
 
-    // Metadata
-    var featureSetName: String { get }
-    var executionId: String { get }
-}
+// EventEmission
+var eventBus: EventBus? { get }
+func emit(_ event: any RuntimeEvent)
+
+// ContextMetadata
+var featureSetName: String { get }
+var businessActivity: String { get }
+var executionId: String { get }
 ```
 
 ### Variable Operations
@@ -210,7 +249,7 @@ if context.exists("optional-param") {
 ```swift
 // Get a registered service
 guard let httpClient = context.service(HTTPClientService.self) else {
-    throw ActionError.serviceNotFound("HTTPClientService")
+    throw ActionError.missingService("HTTPClientService")
 }
 ```
 
@@ -264,22 +303,21 @@ public func execute(
 ) async throws -> any Sendable {
     // Get required service
     guard let emailService = context.service(EmailService.self) else {
-        throw ActionError.serviceNotFound("EmailService")
+        throw ActionError.missingService("EmailService")
     }
 
-    // Get the email content (from result identifier)
-    let content: EmailContent = try context.require(result.identifier)
+    // Get the email content (bound under the result's base name)
+    let content: EmailContent = try context.require(result.base)
 
-    // Get the recipient from the object
-    let recipient: String
-    switch object.sourceType {
-    case .variable:
-        recipient = try context.require(object.identifier)
-    case .literal:
-        recipient = object.identifier
-    default:
-        throw ActionError.invalidObjectSource(object.sourceType)
-    }
+    // Resolve the recipient from the object — this helper handles both a
+    // bound variable reference and a literal string.
+    let recipient = try context.resolveString(
+        base: object.base,
+        specifiers: object.specifiers,
+        excluding: [],
+        field: "recipient",
+        action: "Email"
+    )
 
     // Perform the action
     let sendResult = try await emailService.send(
@@ -321,6 +359,79 @@ ActionRegistry.shared.register(EmailAction.self)
 
 ---
 
+## Request Bodies: Moving vs. Reading
+
+An action that can receive a request body has one decision to make, and it is
+declared rather than implemented: does the action **read** its input, or only
+**move** it?
+
+> Streams don't have a size. Values do — see
+> [Streams and Materialization](Guide-Streams-and-Materialization).
+
+A body on a streaming route arrives as an `UnreadBody`, not as `Data`:
+
+```swift
+public protocol UnreadBody: Sendable {
+    var contentType: String? { get }
+    var route: String { get }
+    func chunkStream(consumer: String) throws -> AROStream<Data>
+    func materializedValue(statement: String) async throws -> any Sendable
+}
+```
+
+**Moving it** — take the chunks and write them somewhere. The body's size never
+becomes the process's:
+
+```swift
+public func execute(
+    result: ResultDescriptor,
+    object: ObjectDescriptor,
+    context: ExecutionContext
+) async throws -> any Sendable {
+    if let body = context.resolveAny(result.base) as? any UnreadBody {
+        let statement = "Archive the <\(result.base)> to the <\(object.fullName)>"
+        let chunks = try body.chunkStream(consumer: statement)
+        let written = try await StreamingFileWriter.write(chunks, to: path)
+        return ["path": path, "bytes": written] as [String: any Sendable]
+    }
+    // …
+}
+```
+
+**Reading it** — call `materializedValue`. It is bounded by the route's
+`x-aro-max-body` and raises an error naming the statement and both fixes when
+the body is larger.
+
+### Declaring which one your action is
+
+The compile-time analysis has to know before the server starts, so add the verb
+to `StreamConsumptionPolicy` in `Sources/AROParser/BodyMaterialization.swift`:
+
+```swift
+public static let elementWiseVerbs: Set<String> = [
+    "write", "append", "send", "return", "broadcast", "respond",
+    "emit", "publish",
+    "archive",   // your action, if it only moves the bytes
+]
+```
+
+Anything not listed counts as **reading**, which is the safe default: a route
+whose action might need the whole body keeps its limit. Add a verb only when the
+action genuinely never holds the whole value — being wrong here means a route
+the analysis promised would stream quietly buffers instead.
+
+If your action is a `Compute` qualifier rather than a verb, and it can answer
+its question while the bytes go past (a digest, a count), add it to
+`StreamConsumptionPolicy.foldingQualifiers` and implement it as a `BodyFold`.
+
+### Consumption is once
+
+A body arrives from the network once. `chunkStream` takes it exclusively and a
+second caller gets an error naming the first — so an action should not both
+stream a body and return it.
+
+---
+
 ## Best Practices
 
 ### 1. Single Responsibility
@@ -343,15 +454,15 @@ Validate inputs early:
 public func execute(...) async throws -> any Sendable {
     // Validate required services
     guard let service = context.service(MyService.self) else {
-        throw ActionError.serviceNotFound("MyService")
+        throw ActionError.missingService("MyService")
     }
 
     // Validate required variables
-    let input: InputType = try context.require(result.identifier)
+    let input: InputType = try context.require(result.base)
 
     // Validate preposition
     guard Self.validPrepositions.contains(object.preposition) else {
-        throw ActionError.executionFailed(
+        throw ActionError.runtimeError(
             "Invalid preposition '\(object.preposition)' for \(Self.verbs.first ?? "action")"
         )
     }
@@ -373,7 +484,7 @@ public struct EmailContent: Sendable {
 }
 
 // Use in action
-let content: EmailContent = try context.require(result.identifier)
+let content: EmailContent = try context.require(result.base)
 ```
 
 ### 4. Emit Events for Observability
@@ -437,17 +548,17 @@ public struct ParseJSONAction: ActionImplementation {
         context: ExecutionContext
     ) async throws -> any Sendable {
         // Get source string
-        let jsonString: String = try context.require(object.identifier)
+        let jsonString: String = try context.require(object.base)
 
         // Parse JSON
         guard let data = jsonString.data(using: .utf8) else {
-            throw ActionError.executionFailed("Invalid UTF-8 string")
+            throw ActionError.runtimeError("Invalid UTF-8 string")
         }
 
         let parsed = try JSONSerialization.jsonObject(with: data)
 
         // Bind result
-        context.bind(result.identifier, value: parsed)
+        context.bind(result.base, value: parsed)
 
         return parsed
     }
@@ -465,7 +576,7 @@ Parse the <config> from the <json-string>.
 public struct WeatherAction: ActionImplementation {
     public static let role: ActionRole = .request
     public static let verbs: Set<String> = ["Weather", "Forecast"]
-    public static let validPrepositions: Set<Preposition> = [.forPrep]
+    public static let validPrepositions: Set<Preposition> = [.for]
 
     public init() {}
 
@@ -475,26 +586,24 @@ public struct WeatherAction: ActionImplementation {
         context: ExecutionContext
     ) async throws -> any Sendable {
         guard let httpClient = context.service(HTTPClientService.self) else {
-            throw ActionError.serviceNotFound("HTTPClientService")
+            throw ActionError.missingService("HTTPClientService")
         }
 
-        // Get city from object
-        let city: String
-        switch object.sourceType {
-        case .variable:
-            city = try context.require(object.identifier)
-        case .literal:
-            city = object.identifier
-        default:
-            throw ActionError.invalidObjectSource(object.sourceType)
-        }
+        // Resolve the city — variable reference or literal string
+        let city = try context.resolveString(
+            base: object.base,
+            specifiers: object.specifiers,
+            excluding: [],
+            field: "city",
+            action: "Weather"
+        )
 
         // Make API call
         let url = "https://api.weather.com/v1/forecast?city=\(city)"
         let response = try await httpClient.get(url: url)
 
         // Bind and return
-        context.bind(result.identifier, value: response)
+        context.bind(result.base, value: response)
         return response
     }
 }
@@ -520,22 +629,19 @@ public struct FindAction: ActionImplementation {
         object: ObjectDescriptor,
         context: ExecutionContext
     ) async throws -> any Sendable {
-        // Get repository
-        guard let repo: any Repository<Any> = context.repository(
-            named: object.identifier
+        // Repositories are global, addressed by name.
+        guard let repo: any Repository<AnySendable> = context.repository(
+            named: object.base
         ) else {
-            throw ActionError.repositoryNotFound(object.identifier)
+            throw ActionError.undefinedRepository(object.base)
         }
 
-        // Apply condition if present
-        let items: [Any]
-        if let condition = object.condition {
-            items = try await repo.find(where: condition)
-        } else {
-            items = try await repo.findAll()
-        }
+        // Repository queries take a Query value. Any `where` clause on the
+        // statement is applied by the runtime's query layer before the action
+        // runs, so the action itself typically fetches and returns.
+        let items = try await repo.findAll(Query(type: object.base))
 
-        context.bind(result.identifier, value: items)
+        context.bind(result.base, value: items)
         return items
     }
 }
@@ -546,11 +652,22 @@ Usage:
 Find the <users> from the <user-repository> where status = "active".
 ```
 
+> `Repository<Entity>` exposes `find(_:)`, `findAll(_:)`, `save(_:)`, and
+> `delete(_:)`, each taking (or returning) an `Entity` and a `Query`. There is
+> no `find(where:)` / no-argument `findAll()`.
+
 ---
 
 ## Testing Actions
 
 ### Unit Testing
+
+Construct the descriptors with their real initializers —
+`ResultDescriptor(base:specifiers:span:)` and
+`ObjectDescriptor(preposition:base:specifiers:span:)` — using
+`SourceSpan.unknown` for synthetic tests. `MockExecutionContext` /
+`MockEmailService` below are illustrative test doubles you supply (e.g. a class
+conforming to the focused `ExecutionContext` protocols).
 
 ```swift
 import XCTest
@@ -563,7 +680,7 @@ final class EmailActionTests: XCTestCase {
     override func setUp() {
         mockEmailService = MockEmailService()
         mockContext = MockExecutionContext()
-        mockContext.registerService(mockEmailService)
+        mockContext.register(mockEmailService)
     }
 
     func testSendsEmail() async throws {
@@ -571,17 +688,12 @@ final class EmailActionTests: XCTestCase {
         let content = EmailContent(subject: "Test", body: "Hello")
         mockContext.bind("email-content", value: content)
 
-        let result = ResultDescriptor(
-            identifier: "email-content",
-            typeHint: nil,
-            article: "the"
-        )
+        let result = ResultDescriptor(base: "email-content", specifiers: [], span: .unknown)
         let object = ObjectDescriptor(
             preposition: .to,
-            sourceType: .literal,
-            identifier: "test@example.com",
-            qualifier: nil,
-            condition: nil
+            base: "test@example.com",
+            specifiers: [],
+            span: .unknown
         )
 
         // Act
@@ -601,13 +713,12 @@ final class EmailActionTests: XCTestCase {
         // Arrange
         mockContext = MockExecutionContext() // No service registered
 
-        let result = ResultDescriptor(identifier: "content", typeHint: nil, article: "the")
+        let result = ResultDescriptor(base: "content", specifiers: [], span: .unknown)
         let object = ObjectDescriptor(
             preposition: .to,
-            sourceType: .literal,
-            identifier: "test@example.com",
-            qualifier: nil,
-            condition: nil
+            base: "test@example.com",
+            specifiers: [],
+            span: .unknown
         )
 
         // Act & Assert
@@ -615,7 +726,7 @@ final class EmailActionTests: XCTestCase {
         await XCTAssertThrowsError(
             try await action.execute(result: result, object: object, context: mockContext)
         ) { error in
-            XCTAssertEqual(error as? ActionError, .serviceNotFound("EmailService"))
+            XCTAssertEqual(error as? ActionError, .missingService("EmailService"))
         }
     }
 }
@@ -624,6 +735,9 @@ final class EmailActionTests: XCTestCase {
 ### Integration Testing
 
 ```swift
+// `Application`, `compile`, and `app.execute(featureSet:from:)` below stand in
+// for whatever harness your test target uses to build and drive a program;
+// `ActionRegistry.shared.register(_:)` is the real registration API.
 func testEmailActionIntegration() async throws {
     // Setup real application
     let app = Application(programs: [])
@@ -694,3 +808,10 @@ Creating custom actions involves:
 5. Using in ARO code with the defined verbs
 
 Follow best practices for maintainable, testable actions that integrate well with the ARO runtime.
+
+## See Also
+
+- [User-Defined Actions](Guide-User-Defined-Actions) — `Application.<Name>` actions written in ARO
+- [Package Manager](Guide-Package-Manager) — plugins in Swift, Rust, C and Python
+- [Editor & AI Tooling Discovery](Guide-IDE-Tooling) — the metadata that makes an action discoverable
+- [Reference: Actions](Reference-Actions) — the built-in surface your verb joins

@@ -64,11 +64,16 @@ ARO uses Pascal-style block comments:
    Multi-line comments
    are also supported
 *)
-
-(* Comments can contain (* nested comments *) *)
 ```
 
-Comments are ignored by the compiler and are used for documentation.
+A `//` comment runs to the end of the line:
+
+```aro
+// Also a comment
+```
+
+Comments are ignored by the compiler and are used for documentation. Block
+comments do not nest — the first `*)` closes the comment.
 
 ## Feature Sets
 
@@ -92,9 +97,9 @@ A **feature set** is the primary organizational unit in ARO. It groups related s
 (Validate User Credentials: Authentication) {
     Extract the <username> from the <request: body.username>.
     Extract the <password> from the <request: body.password>.
-    Retrieve the <user> from the <user-repository> where username = <username>.
-    Compare the <password> against the <user: passwordHash>.
-    Return an <OK: status> with <user>.
+    Retrieve the <user> from the <user-repository> where <username> is <username>.
+    Compare the <password-match> from the <password> against the <user: passwordHash>.
+    Return an <OK: status> with <user> when <password-match: matches> is true.
 }
 ```
 
@@ -115,7 +120,7 @@ Action [article] <result> preposition [article] <object> [modifiers].
 | Result | The output variable | `<user>`, `<data: processed>` |
 | Preposition | Relationship word | `from`, `to`, `for`, `with` |
 | Object | The input/target | `<request: body>`, `<repository>` |
-| Modifiers | Additional clauses | `where id = <user-id>` |
+| Modifiers | Additional clauses | `where <id> is <user-id>` |
 
 ### Statement Termination
 
@@ -221,21 +226,29 @@ Prepositions define the relationship between result and object:
 | `for` | Purpose/benefit | `Compute the <hash> for the <password>` |
 | `with` | Accompaniment | `Create the <user> with <data>` |
 | `into` | Storage target | `Store the <user> into the <repository>` |
-| `against` | Comparison | `Compare the <a> against the <b>` |
-| `on` | Location/port | `Start the <server> on port 8080` |
+| `against` | Comparison | `Compare the <same> from the <a> against the <b>` |
+| `on` | State/subject | `Accept the <transition> on the <status>` |
 | `as` | Alias/role | `Publish as <alias> <variable>` |
 | `at` | Location/path | `Make the <directory> at the <path>` |
 | `by` | Delimiter/criterion | `Split the <parts> from <text> by /,/` |
+| `via` | Route/channel | `Call the <result> via <UserAPI: POST /users>` |
 
 ## Literals
 
 ### String Literals
 
-Strings are enclosed in double quotes:
+Strings are enclosed in double quotes, and a plain string **spans lines** — a
+newline inside the quotes is content:
 
 ```aro
 Log "Hello, World!" to the <console>.
+
+Create the <banner> with "Welcome to ARO.
+Two lines, one literal.".
 ```
+
+There is no separate multi-line delimiter: `"""` was removed and now produces
+a dedicated error pointing at the plain form.
 
 ### String Interpolation
 
@@ -244,6 +257,15 @@ Use `${}` for variable interpolation:
 ```aro
 Create the <greeting> with "Hello, ${user-name}!".
 Log "User ${user-id} logged in" to the <console>.
+```
+
+### String Concatenation
+
+Join strings with the `++` operator:
+
+```aro
+Compute the <greeting> from "Hello, " ++ <user-name> ++ "!".
+Compute the <path> from <base-dir> ++ "/" ++ <file-name>.
 ```
 
 ### Object Literals
@@ -269,9 +291,9 @@ Create the <config> with {
 Numbers are written directly:
 
 ```aro
-Start the <http-server> on port 8080.
 Set the <timeout> to 30.
 Configure the <retry-count> with 3.
+Compute the <total> from <price> * 3.
 ```
 
 ## Type Hints
@@ -288,21 +310,27 @@ Transform the <users: List> from the <response: body>.
 
 ### Where Clauses
 
-Filter data with `where`:
+Filter data with `where`. The field is written as a **bracketed variable** and matched with `is` (equality):
 
 ```aro
-Retrieve the <user> from the <user-repository> where id = <user-id>.
-Retrieve the <orders> from the <order-repository> where status = "pending".
-Delete the <sessions> from the <session-repository> where userId = <user-id>.
+Retrieve the <user> from the <user-repository> where <id> is <user-id>.
+Retrieve the <orders> from the <order-repository> where <status> is "pending".
+Delete the <sessions> from the <session-repository> where <userId> is <user-id>.
+```
+
+Comparison operators (`==`, `!=`, `<`, `<=`, `>`, `>=`) are also supported:
+
+```aro
+Retrieve the <orders> from the <order-repository> where <amount> > 1000.
 ```
 
 ### Multiple Conditions
 
-Combine conditions with `and`:
+Combine conditions with `and` / `or`:
 
 ```aro
 Retrieve the <orders> from the <order-repository>
-    where status = "pending" and customerId = <customer-id>.
+    where <status> == "pending" and <customerId> == <customer-id>.
 ```
 
 ## Special Feature Sets
@@ -352,13 +380,21 @@ Feature sets are named after `operationId` values from `openapi.yaml`:
 
 ### Event Handlers
 
-Feature sets with "Handler" in the business activity:
+Feature sets with "Handler" in the business activity. A *domain* event
+handler names the event; file and socket handlers use a fixed activity
+and are selected by their **feature-set name**:
 
 ```aro
-(Process File: FileCreated Handler) { ... }
-(Log Connection: ClientConnected Handler) { ... }
-(Echo Data: DataReceived Handler) { ... }
+(Send Welcome: UserCreated Handler) { ... }        (* domain event, named by the Emit *)
+(Handle File Created: File Event Handler) { ... }  (* name must contain created/modified/deleted *)
+(Handle Data Received: Socket Event Handler) { ... }
 ```
+
+The naming rule is easy to miss and fails quietly: a `File Event
+Handler` subscribes only if its *name* contains `created`, `modified`
+or `deleted` (sockets: `connect`, `disconnect`, `data`, `message`,
+`received`). A handler named anything else compiles, passes
+`aro check`, and never runs.
 
 ## Whitespace and Formatting
 
@@ -388,14 +424,26 @@ The following words have special meaning in ARO:
 
 **Articles**: `a`, `an`, `the`
 
-**Prepositions**: `from`, `to`, `for`, `with`, `into`, `against`, `on`, `as`
+**Prepositions**: `from`, `to`, `for`, `with`, `into`, `against`, `on`, `via`, `at`, `by`
 
-**Control Flow**: `if`, `then`, `else`, `when`, `where`, `and`, `or`, `not`, `is`
+**Binding keyword**: `as` (used by `Publish as <alias> <variable>`)
 
-**Status**: `OK`, `Created`, `NoContent`, `BadRequest`, `NotFound`, `Forbidden`
+**Control Flow**: `when`, `match`, `case`, `otherwise`, `where`, `and`, `or`, `not`, `is`
+
+**Iteration**: `each`, `in`, `parallel`, `concurrency`, `while`, `break`
+
+**Module**: `import`, `require`
+
+**Status**: `OK`, `Created`, `Accepted`, `NoContent`, `BadRequest`, `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Error`
+
+> A reserved word cannot appear as a hyphen-separated segment of an identifier
+> either — `<from-date>`, `<price-with-tax>` and `<by-status>` are parse errors
+> today ([#566](https://git.ausdertechnik.de/arolang/aro/-/issues/566)). Reach
+> for `<start-date>`, `<gross-total>`, `<status-groups>`.
 
 ## Next Steps
 
 - [Feature Sets](Guide-Feature-Sets) - Organizing code into feature sets
 - [Actions](Guide-Actions) - Complete action reference
 - [Variables and Data Flow](Guide-Variables) - Data binding and scoping
+

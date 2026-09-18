@@ -85,10 +85,12 @@ chmod o+w sessions.store
 When the `o+w` bit is set, ARO:
 
 1. Seeds the repository from the file at startup
-2. Monitors `Store` and `Delete` operations on that repository
+2. Monitors `Store`, `Update`, and `Delete` operations on that repository
 3. Debounces changes (1-second window) to batch rapid mutations
 4. Writes changes atomically via a temporary file and rename
 5. Flushes all dirty stores on graceful shutdown (SIGINT/SIGTERM)
+
+> **Write-back** is active under `aro run`, the REPL, **and compiled binaries** (`aro build`). In a binary, changes persist to the `.store` file next to the executable — see [Compiled Binaries](#compiled-binaries) below.
 
 ```bash
 # Create a writable store for session data
@@ -99,7 +101,8 @@ chmod o+w sessions.store
 ```aro
 (createSession: Session API) {
     Extract the <data> from the <request: body>.
-    Store the <session> with <data> into the <sessions-repository>.
+    Create the <session> with <data>.
+    Store the <session> into the <sessions-repository>.
     (* This Store will be persisted back to sessions.store *)
     Return a <Created: status> with <session>.
 }
@@ -123,7 +126,7 @@ ls -la *.store
 | **File on disk** | Never modified | Updated on flush |
 | **Observers** | Fire normally | Fire normally |
 | **Missing file** | Repository starts empty | Repository starts empty; file created on first flush |
-| **`aro build`** | Embedded as read-only resource | **Build error** |
+| **`aro build`** | Embedded as read-only seed data | Persisted back to the `.store` next to the binary (debounced + flushed on shutdown) |
 
 ## Crash Behavior
 
@@ -134,24 +137,30 @@ ls -la *.store
 
 All writable stores flush during graceful shutdown. If the process is killed with SIGKILL or crashes, only changes within the last debounce window are lost.
 
-## Build Restrictions
+## Compiled Binaries
 
-`aro build` **rejects writable store files**. A compiled binary cannot write back to embedded resources.
+Writable `.store` files persist in compiled binaries, just like under `aro run`. `aro build` succeeds whether or not a store is writable, and it keeps the `o+w` bit meaningful: the persistence target is the `.store` file sitting **next to the binary** (in the executable's directory), which must be writable by the user running it.
 
 ```bash
-# This will fail:
 chmod o+w sessions.store
 aro build ./MyApp
-# Error: Writable store files cannot be used in compiled binaries.
-#   - sessions.store has o+w permission set
-# Hint: Remove world-write permission (chmod o-w sessions.store) to embed as read-only data.
-
-# Fix: make read-only before building
-chmod o-w sessions.store
-aro build ./MyApp  # Works
+# Note: sessions.store is writable — runtime changes persist to
+#       ./sessions.store next to the binary.
 ```
 
-Read-only `.store` files are embedded as seed data in compiled binaries.
+At runtime the binary:
+
+1. Seeds its repositories from the `.store` files discovered next to the executable.
+2. For **writable** stores, persists `Store` / `Update` / `Delete` changes back to the `.store` file — debounced during the run and flushed on graceful shutdown (both normal exit and Ctrl-C), exactly like the interpreter.
+
+**Read-only** (`o-w`) stores stay read-only in the binary: they seed repositories, but runtime changes are not written back.
+
+```bash
+chmod o-w products.store   # read-only: seed data only, no write-back
+aro build ./MyApp
+```
+
+> Writable-store persistence in compiled binaries landed via [issue #442](https://git.ausdertechnik.de/arolang/aro/-/issues/442). If the directory next to the binary is not writable, the store falls back to read-only (seed-only) behavior.
 
 ## Application Structure
 
@@ -233,7 +242,11 @@ chmod o+w cart.store
 
 Store files work seamlessly with all existing repository features:
 
-- **Repository Observers** fire for seeded entries (one `created` event per entry at startup)
+- **Repository Observers** do **not** fire for seeded entries. Seeding writes
+  straight into repository storage before `Application-Start`, without emitting
+  `RepositoryChangedEvent`, so an observer sees only the changes your program
+  makes at runtime. If you need to react to seed data, `Retrieve` it in
+  `Application-Start`.
 - **TTL and maxSize** can be configured normally via `Configure` action
 - **Filtered retrieval** works with `where <field> is <value>` on seeded data
 - **Index-based access** (`:first`, `:last`, `:0`) works on seeded data

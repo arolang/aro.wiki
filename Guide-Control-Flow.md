@@ -1,6 +1,9 @@
 # Control Flow
 
-ARO provides control flow constructs for conditional execution. This chapter covers how to make decisions in your feature sets using guarded statements and match expressions.
+ARO provides control flow constructs for conditional execution and bounded
+iteration. This chapter covers how to make decisions in your feature sets using
+guarded statements and match expressions, and how to walk a collection with
+`for each`.
 
 ## When Guards
 
@@ -17,9 +20,9 @@ Action the <result> preposition the <object> when <condition>.
 ```aro
 (getUser: User API) {
     Extract the <user-id> from the <pathParameters: id>.
-    Retrieve the <user> from the <user-repository> where id = <user-id>.
+    Retrieve the <user> from the <user-repository> where <id> = <user-id>.
 
-    (* Return NotFound only when user is empty *)
+    (* Return NotFound only when the lookup found nothing *)
     Return a <NotFound: status> for the <missing: user> when <user> is empty.
 
     Return an <OK: status> with <user>.
@@ -30,13 +33,13 @@ Action the <result> preposition the <object> when <condition>.
 
 ```aro
 (* Only return OK when count is not zero *)
-Return an <OK: status> with <items> when <count> is not 0.
+Return an <OK: status> with <items> when <count> != 0.
 
 (* Send notification only when user has email *)
 Send the <notification> to the <user: email> when <user: email> exists.
 
 (* Log admin access only for admins *)
-Log "admin access" to the <audit> when <user: role> = "admin".
+Log "admin access" to the <audit> when <user: role> == "admin".
 
 (* Return error when validation fails *)
 Return a <BadRequest: status> for the <invalid: input> when <validation> is failed.
@@ -44,21 +47,29 @@ Return a <BadRequest: status> for the <invalid: input> when <validation> is fail
 
 ### Comparison Operators
 
+Guard conditions (`when`) use these operators:
+
 | Operator | Meaning |
 |----------|---------|
-| `is` | Equality |
-| `is not` | Inequality |
-| `is empty` | Null/empty check |
-| `is not empty` | Has value |
-| `exists` | Value exists |
-| `is defined` | Value is defined |
-| `is null` | Value is null |
+| `==` / `=` / `is` | Equality |
+| `!=` / `is not` | Inequality |
 | `>` | Greater than |
 | `<` | Less than |
 | `>=` | Greater than or equal |
 | `<=` | Less than or equal |
-| `=` | Equality |
-| `!=` | Strict inequality |
+| `exists` | Value exists (postfix, e.g. `<user: email> exists`) |
+| `is empty` / `is not empty` | Emptiness check |
+| `is true` / `is false` | Boolean check |
+| `is null` | Null check |
+| `is a Type` | Type check (e.g. `<value> is a Number`) |
+| `contains` | Membership |
+| `matches` | Regex match (e.g. `<email> matches /.*@.*/`) |
+
+> **Reach for `is empty`, not `is null`, after a repository lookup.** A
+> `Retrieve` that matches nothing binds an **empty list**, not nil — so
+> `when <user> is null` never fires on a miss, while
+> `when <user> is empty` does. `is null` is for a field that is present and
+> genuinely nil.
 
 ### Boolean Operators
 
@@ -69,13 +80,13 @@ Combine conditions with `and`, `or`, `not`:
 Return an <OK: status> with <user> when <user: active> is true and <user: verified> is true.
 
 (* Either condition with or *)
-Return a <BadRequest: status> for the <unavailable: product> when <stock> is empty or <stock> < <required>.
+Return a <BadRequest: status> for the <unavailable: product> when <stock> is null or <stock> < <required>.
 
 (* Negation *)
 Allow the <access> for the <user> when not <user: banned>.
 
 (* Complex condition *)
-Grant the <admin-features> for the <user> when (<user: role> is "admin" or <user: is-owner> is true) and <resource: public> is false.
+Grant the <admin-features> for the <user> when (<user: role> == "admin" or <user: owner> is true) and <resource: public> is false.
 ```
 
 ## Match Expressions
@@ -99,18 +110,18 @@ match <value> {
 ### Simple Value Matching
 
 ```aro
-(PUT /orders/{id}/status: Order API) {
+(updateOrderStatus: Order API) {
     Extract the <order-id> from the <pathParameters: id>.
     Extract the <new-status> from the <request: body.status>.
-    Retrieve the <order> from the <order-repository> where id = <order-id>.
+    Retrieve the <order> from the <order-repository> where <id> = <order-id>.
 
     match <new-status> {
         case "confirmed" {
-            Validate the <order> for the <confirmation-rules>.
+            Validate the <confirmation> for the <order>.
             Emit an <OrderConfirmed: event> with <order>.
         }
         case "shipped" {
-            Validate the <order> for the <shipping-rules>.
+            Validate the <shipment> for the <order>.
             Emit an <OrderShipped: event> with <order>.
         }
         case "delivered" {
@@ -138,10 +149,10 @@ match <http: method> {
         Retrieve the <resource> from the <database>.
     }
     case "POST" {
-        Create the <resource> in the <database>.
+        Create the <resource> with <data>.
     }
     case "PUT" {
-        Update the <resource> in the <database>.
+        Update the <resource> with <data>.
     }
     case "DELETE" {
         Remove the <resource> from the <database>.
@@ -161,14 +172,14 @@ match <user: subscription> {
         Deduct the <credit> from the <user: account>.
     }
     case <premium> {
-        Notify the <user> about the <low-credits>.
+        Notify the <user> with <low-credits>.
         Grant the <basic-features> for the <user>.
     }
     case <basic> {
         Grant the <basic-features> for the <user>.
     }
     otherwise {
-        Redirect the <user> to the <subscription-page>.
+        Return a <Redirect: status> for the <subscription-page>.
     }
 }
 ```
@@ -199,23 +210,27 @@ match <status-code> {
 Match statements support regex patterns for flexible string matching. Use forward slashes to delimit a regex pattern:
 
 ```aro
-match <message.text> {
+match <message: text> {
     case /^ERROR:/i {
-        Log <message.text> to the <console>.
+        Log <message: text> to the <console>.
         Emit an <AlertTriggered: event> with <message>.
     }
     case /^WARN:/i {
-        Log <message.text> to the <console>.
+        Log <message: text> to the <console>.
     }
     case /^[A-Z]{3}-\d{4}$/ {
         (* Matches ticket IDs like "ABC-1234" *)
         Process the <ticket-reference> from the <message>.
     }
     otherwise {
-        Log <message.text> to the <console>.
+        Log <message: text> to the <console>.
     }
 }
 ```
+
+> Field access inside a match subject (and anywhere else) uses the colon
+> form `<message: text>`, not `<message.text>`. A dotted path is allowed
+> *after* the colon, e.g. `<request: body.status>`.
 
 #### Regex Flags
 
@@ -254,14 +269,111 @@ match <input> {
 
 Use `^` and `$` anchors when you need full-string matching rather than substring matching.
 
+## Iteration
+
+Guards and `match` decide *whether* a statement runs. `for each` decides *how
+many times* — it walks a collection, binding one element at a time.
+
+### For-Each
+
+```aro
+(Process Order: E-Commerce) {
+    Retrieve the <items> from the <order-repository>.
+
+    for each <item> in <items> {
+        Log <item: sku> to the <console>.
+    }
+
+    Return an <OK: status> for the <order>.
+}
+```
+
+The loop variable is scoped to the block and immutable, like every other ARO
+binding. Nesting works as you would expect.
+
+### Filtering as You Go
+
+A `where` clause on the loop skips elements without a guard inside the body:
+
+```aro
+for each <user> in <users> where <user: subscribed> is true {
+    Send the <newsletter> to the <user: email>.
+}
+```
+
+### The Index
+
+`at` binds a zero-based position:
+
+```aro
+for each <contestant> at <rank> in <contestants> {
+    Compute the <position> from <rank> + 1.
+    Log <position> to the <console>.
+}
+```
+
+### Parallel For-Each
+
+When the iterations are independent — one HTTP call per record, one thumbnail
+per image — `parallel for each` runs them concurrently:
+
+```aro
+parallel for each <image> in <images> {
+    Request the <thumbnail> from the <resize-service> with <image>.
+    Store the <thumbnail> into the <thumbnail-repository>.
+}
+```
+
+Completion order is non-deterministic, so the body must not depend on the order
+in which elements finish. Bound the fan-out with `with <concurrency: N>` when
+the body talks to something rate-limited:
+
+```aro
+parallel for each <record> in <records> with <concurrency: 4> {
+    Request the <ack> to the <partner-api> with <record>.
+}
+```
+
+This is ARO's one opt-in parallelism construct — see
+[Concurrency](Guide-Concurrency) for what the runtime overlaps on its own.
+
+### For-Each vs. the Pipeline Actions
+
+`for each` runs statements per element. When you only want to *reshape* a
+collection, the pipeline actions say it in one line and let the runtime stream:
+
+| Want | Reach for |
+|------|-----------|
+| A side effect per element | `for each` |
+| A subset | `Filter … where` |
+| A projection of one field | `Map … with <field>` |
+| One aggregate number | `Reduce … with sum(<field>)` |
+| A per-element *computation* | `for each` (Map has no per-element binding) |
+
+See [Data Pipelines](Guide-Data-Pipelines).
+
+### While
+
+A `while` block repeats as long as its condition holds, and `break.` leaves the
+innermost loop. Prefer `for each` when you are walking a collection — `while` is
+for the rarer case of a loop driven by a computed condition.
+
+```aro
+Compute the <attempt> from 1.
+while <attempt> <= 3 {
+    Log <attempt> to the <console>.
+    Compute the <attempt> from <attempt> + 1.
+}
+```
+
 ## Common Patterns
 
 ### Validate-or-Fail
 
 ```aro
-(POST /users: User API) {
+(createUser: User API) {
     Extract the <user-data> from the <request: body>.
-    Validate the <user-data> for the <user-schema>.
+    Validate the <validation> for the <user-data>.
 
     Return a <BadRequest: status> with <validation: errors> when <validation> is failed.
 
@@ -274,9 +386,9 @@ Use `^` and `$` anchors when you need full-string matching rather than substring
 ### Find-or-404
 
 ```aro
-(GET /products/{id}: Product API) {
+(getProduct: Product API) {
     Extract the <product-id> from the <pathParameters: id>.
-    Retrieve the <product> from the <product-repository> where id = <product-id>.
+    Retrieve the <product> from the <product-repository> where <id> = <product-id>.
 
     Return a <NotFound: status> for the <missing: product> when <product> is empty.
 
@@ -287,16 +399,16 @@ Use `^` and `$` anchors when you need full-string matching rather than substring
 ### Check-Permission
 
 ```aro
-(DELETE /posts/{id}: Post API) {
+(deletePost: Post API) {
     Extract the <post-id> from the <pathParameters: id>.
-    Retrieve the <post> from the <post-repository> where id = <post-id>.
+    Retrieve the <post> from the <post-repository> where <id> = <post-id>.
 
     Return a <NotFound: status> for the <missing: post> when <post> is empty.
 
     Return a <Forbidden: status> for the <unauthorized: deletion>
-        when <post: authorId> is not <current-user: id> and <current-user: role> is not "admin".
+        when <post: authorId> != <current-user: id> and <current-user: role> != "admin".
 
-    Delete the <post> from the <post-repository> where id = <post-id>.
+    Delete the <removed-post> from the <post-repository> where <id> = <post-id>.
     Return a <NoContent: status> for the <deletion>.
 }
 ```
@@ -306,23 +418,23 @@ Use `^` and `$` anchors when you need full-string matching rather than substring
 Check error conditions early with guarded returns:
 
 ```aro
-(POST /transfer: Banking) {
+(transferFunds: Banking) {
     Extract the <amount> from the <request: body.amount>.
-    Extract the <from-account> from the <request: body.from>.
-    Extract the <to-account> from the <request: body.to>.
+    Extract the <source-id> from the <request: body.source>.
+    Extract the <target-id> from the <request: body.target>.
 
     (* Early exits for invalid input *)
     Return a <BadRequest: status> for the <invalid: amount> when <amount> <= 0.
-    Return a <BadRequest: status> for the <same: accounts> when <from-account> is <to-account>.
+    Return a <BadRequest: status> for the <same: accounts> when <source-id> == <target-id>.
 
-    Retrieve the <source> from the <account-repository> where id = <from-account>.
+    Retrieve the <source> from the <account-repository> where <id> = <source-id>.
 
     Return a <NotFound: status> for the <missing: source-account> when <source> is empty.
     Return a <BadRequest: status> for the <insufficient: funds> when <source: balance> < <amount>.
 
     (* Now proceed with transfer *)
-    Retrieve the <destination> from the <account-repository> where id = <to-account>.
-    Transfer the <amount> from the <source> to the <destination>.
+    Retrieve the <destination> from the <account-repository> where <id> = <target-id>.
+    Transfer the <receipt> to the <destination> with <amount>.
     Return an <OK: status> for the <transfer>.
 }
 ```
@@ -330,20 +442,21 @@ Check error conditions early with guarded returns:
 ### Conditional Processing
 
 ```aro
-(POST /orders: Order API) {
+(createOrder: Order API) {
     Extract the <order-data> from the <request: body>.
     Create the <order> with <order-data>.
+    Extract the <total> from the <order: total>.
 
-    (* Conditional discount *)
-    Compute the <discount> with <order: total> * 0.1 when <order: total> >= 100.
-    Transform the <order> from the <order> with { discount: <discount> } when <discount> exists.
+    (* Conditional discount - only computed when the order qualifies.
+       Arithmetic operands must be plain variables, so extract the field first. *)
+    Compute the <discount> from <total> * 0.1 when <total> >= 100.
 
-    (* Conditional express shipping *)
-    Compute the <express-fee> for the <order> when <order: express> is true.
-    Transform the <order> from the <order> with { shippingFee: <express-fee> } when <express-fee> exists.
+    (* Build the final order, folding in the discount when present.
+       Transform binds a NEW name - variables are immutable. *)
+    Transform the <priced-order> from the <order> with { discount: <discount> } when <discount> exists.
 
-    Store the <order> into the <order-repository>.
-    Return a <Created: status> with <order>.
+    Store the <priced-order> into the <order-repository>.
+    Return a <Created: status> with <priced-order>.
 }
 ```
 
@@ -360,14 +473,14 @@ Check error conditions early with guarded returns:
 
     (* Validate input - guarded return *)
     Return a <BadRequest: error> for the <request>
-        when <username> is empty or <password> is empty.
+        when <username> is null or <password> is null.
 
     (* Look up user *)
     Retrieve the <user> from the <user-repository>.
 
     (* Handle user not found - guarded statements *)
-    Log <username> to the <console> when <user> is null.
-    Return an <Unauthorized: error> for the <request> when <user> is null.
+    Log <username> to the <console> when <user> is empty.
+    Return an <Unauthorized: error> for the <request> when <user> is empty.
 
     (* Check account status with match *)
     match <user: status> {
@@ -390,7 +503,7 @@ Check error conditions early with guarded returns:
                 }
                 otherwise {
                     Increment the <failed-attempts> for the <user>.
-                    Lock the <user: account> for the <security-policy>
+                    Lock the <account-lock> for the <user>
                         when <failed-attempts> >= 5.
                     Return an <Unauthorized: error> for the <request>.
                 }
@@ -414,7 +527,7 @@ Guards with `when` are ideal for:
 
 ```aro
 (* Good - guards for early exit *)
-Return a <BadRequest: status> for the <missing: id> when <user-id> is empty.
+Return a <BadRequest: status> for the <missing: id> when <user-id> is null.
 Return a <NotFound: status> for the <missing: user> when <user> is empty.
 Return a <Forbidden: status> for the <private: profile> when <user: private> is true.
 
@@ -451,8 +564,25 @@ Grant the <access> for the <user> when <user: active> is true and <user: verifie
 Grant the <access> for the <user> when <user: active> and <user: verified>.
 ```
 
+### Prefer `for each` to a Hand-Rolled Counter
+
+```aro
+(* Good — the collection drives the loop *)
+for each <order> in <orders> {
+    Emit an <OrderQueued: event> with <order>.
+}
+
+(* Avoid — a counter that has to stay in step with the collection *)
+Compute the <i> from 0.
+while <i> < <order-count> {
+    ...
+}
+```
+
 ## Next Steps
 
 - [Events](Guide-Events) - Event-driven control flow
 - [Actions](Guide-Actions) - Actions that affect flow
+- [Data Pipelines](Guide-Data-Pipelines) - Filter, Map, Reduce over collections
+- [Concurrency](Guide-Concurrency) - What the runtime overlaps for you
 - [Feature Sets](Guide-Feature-Sets) - Feature set structure

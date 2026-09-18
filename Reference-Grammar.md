@@ -19,24 +19,36 @@ This document provides the complete formal grammar specification for ARO using E
 ## Program Structure
 
 ```ebnf
-(* Top-level program *)
-program = { feature_set } ;
+(* Top-level program. Imports, if any, come first. *)
+program = { import_declaration } , { feature_set } ;
+
+(* Import another ARO application directory by path *)
+import_declaration = "import" , path ;
 
 (* Feature set definition *)
 feature_set = "(" , feature_name , ":" , business_activity , ")" , block ;
 
-feature_name = identifier | route_pattern ;
+feature_name = identifier ;
 business_activity = identifier , { identifier } ;
 
-(* Route patterns for HTTP handlers *)
-route_pattern = http_method , route_path ;
+(* Block of statements *)
+block = "{" , { statement } , "}" ;
+```
+
+A feature name is a plain identifier. **HTTP routes are not written in the
+feature name** — ARO is contract-first: the route lives in `openapi.yaml`, and
+the feature set is named after its `operationId`. `(PUT /users/{id}: User API)`
+is a syntax error; write `(updateUser: User API)` and let the contract map
+`PUT /users/{id}` to it.
+
+Route paths *do* appear inside an API reference, which is the object of a
+`Call`:
+
+```ebnf
 http_method = "GET" | "POST" | "PUT" | "DELETE" | "PATCH" ;
 route_path = "/" , { path_segment , "/" } , [ path_segment ] ;
 path_segment = identifier | path_parameter ;
 path_parameter = "{" , identifier , "}" ;
-
-(* Block of statements *)
-block = "{" , { statement } , "}" ;
 ```
 
 ## Statements
@@ -46,7 +58,10 @@ block = "{" , { statement } , "}" ;
 statement = aro_statement
           | guarded_statement
           | publish_statement
-          | match_statement ;
+          | match_statement
+          | foreach_statement
+          | while_statement
+          | "break" , "." ;
 
 (* Core ARO statement: Action-Result-Object *)
 aro_statement = action , [ article ] , result , preposition , [ article ] , object , [ modifiers ] , "." ;
@@ -63,14 +78,33 @@ match_statement = "match" , variable , "{" , { match_case } , [ default_case ] ,
 match_case = "case" , pattern , block ;
 pattern = literal | regex_literal | variable ;
 default_case = "default" , block | "otherwise" , block ;
+
+(* Iteration (ARO-0002 §4) *)
+foreach_statement = [ "parallel" ] , "for" , "each" , variable ,
+                    [ "at" , variable ] ,
+                    "in" , variable ,
+                    [ "with" , "<" , "concurrency" , ":" , number , ">" ] ,
+                    [ "where" , condition ] ,
+                    block ;
+
+while_statement = "while" , condition , block ;
 ```
+
+`for each` binds the element (and optionally a zero-based index with `at`) for
+the duration of the block; `where` filters elements as they are visited.
+`parallel for each` runs the iterations concurrently, in non-deterministic
+completion order, optionally bounded by `with <concurrency: N>`. A `while`
+block repeats while its condition holds; `break.` leaves the innermost loop.
 
 ## Actions and Objects
 
 ```ebnf
-(* Action - the verb, a plain identifier with no angle brackets *)
-action = action_verb ;
+(* Action - the verb, a plain identifier with no angle brackets.
+   A namespaced verb reaches a plugin handle (Markdown.ToHTML) or a
+   user-defined action (Application.DoubleValue, ARO-0081). *)
+action = action_verb | namespace , "." , action_verb ;
 action_verb = identifier ;
+namespace = "Application" | identifier ;
 
 (* Result - what is produced *)
 result = variable | typed_variable ;
@@ -84,11 +118,64 @@ object = variable
        | repository_reference ;
 
 (* Modifiers *)
-modifiers = where_clause | with_clause | on_clause ;
-where_clause = "where" , condition , { "and" , condition } ;
-with_clause = "with" , ( variable | object_literal | literal ) ;
-on_clause = "on" , "port" , number ;
+modifiers = where_clause | with_clause | by_clause ;
+
+(* Where clause (ARO-0018 §2). Predicates chain with and/or;
+   `and` binds tighter, and parentheses group explicitly.       *)
+where_clause  = "where" , where_expr ;
+where_expr    = where_term , { "or" , where_term } ;
+where_term    = where_factor , { "and" , where_factor } ;
+where_factor  = "(" , where_expr , ")" | predicate ;
+predicate     = variable , where_op , ( variable | literal | regex_literal )
+              | variable , "between" , operand , "and" , operand ;
+where_op      = "is" | "is not" | "=" | "==" | "!=" | ">" | "<" | ">=" | "<="
+              | "in" | "not in" | "contains" | "starts with" | "ends with"
+              | "matches" ;
+
+with_clause = "with" , ( variable | object_literal | literal | aggregate ) ;
+
+(* Reduce's aggregate (ARO-0018 §1.5). A Reduce takes either a
+   where clause or an aggregate — never both.                    *)
+aggregate = aggregate_fn , "(" , [ variable ] , ")" ;
+aggregate_fn = "count" | "sum" | "avg" | "min" | "max" | "first" | "last" ;
+
+(* By clause — the delimiter for Split, the key field for Group and Sort *)
+by_clause = "by" , ( string_literal | variable | regex_literal ) ,
+            [ "ascending" | "descending" ] ;
 ```
+
+The field name in a predicate must be **bracketed**: `where <id> is <user-id>`
+(or `where <id> = <user-id>`). An unbracketed field (`where id = <user-id>`) is
+a syntax error.
+
+`between lo and hi` is inclusive and desugars to `>= lo and <= hi`; the `and`
+after `lo` belongs to `between`, so the predicate still chains
+(`where <qty> between 2 and 4 and <status> is "paid"`). A predicate value that
+is itself a logical expression must be parenthesised: `where <flag> is (<a> or <b>)`.
+
+A malformed `where` clause — unknown operator, dangling `and`, unclosed
+parenthesis — is a check-time error naming the clause.
+
+Two narrowings apply to the general form:
+
+- `Delete … where` keeps exactly one predicate; a compound condition is
+  rejected by `aro check`.
+- On a repository `Retrieve`, a *single* predicate is currently matched on
+  equality regardless of the operator written
+  ([#565](https://git.ausdertechnik.de/arolang/aro/-/issues/565)). Chained
+  predicates and the `Filter` action honour the operator.
+
+## Expressions
+
+The `object` of a Compute statement may be an arithmetic or string expression:
+
+```ebnf
+expression = operand , { arith_op , operand } ;
+operand    = variable | number | string_literal ;
+arith_op   = "+" | "-" | "*" | "/" | "%" | "++" ;
+```
+
+`++` is the string-concatenation operator (e.g., `Compute the <full> from <first> ++ <last>.`).
 
 ## Variables and Types
 
@@ -136,7 +223,9 @@ condition = comparison | existence_check | boolean_condition ;
 
 (* Comparisons *)
 comparison = variable , comparison_op , ( variable | literal | regex_literal ) ;
-comparison_op = "is" | "is not" | ">" | "<" | ">=" | "<=" | "matches" | "contains" ;
+comparison_op = "is" | "is not" | "=" | "!=" | ">" | "<" | ">=" | "<="
+              | "in" | "not in" | "contains" | "starts with" | "ends with"
+              | "matches" | "between" ;
 
 (* Existence checks *)
 existence_check = variable , ( "is empty" | "is not empty" ) ;
@@ -155,15 +244,17 @@ negation = "not" , condition ;
 (* Literal values *)
 literal = string_literal | number | boolean | object_literal ;
 
-(* String literal *)
+(* String literal. A plain "…" string spans lines — a newline inside it
+   is content, with no dedent. The `"""` delimiter was removed (GitLab
+   #524) and now produces a dedicated error.                          *)
 string_literal = '"' , { string_char | interpolation } , '"' ;
-string_char = (* any character except " and $ *) | escape_sequence ;
+string_char = (* any character except " and $, newlines included *) | escape_sequence ;
 escape_sequence = "\\" , ( '"' | "\\" | "n" | "t" | "r" ) ;
 interpolation = "${" , ( identifier | qualified_variable ) , "}" ;
 
 (* Number literal — decimal, hex (0x...), binary (0b...).
    Underscores are allowed between digits as a readability separator
-   (ARO-0052 / ARO-0056) and are stripped during parsing.            *)
+   (ARO-0082, which supersedes ARO-0056) and are stripped during parsing. *)
 number = decimal_number | hex_number | binary_number ;
 decimal_number = [ "-" ] , digit_run , [ "." , digit_run ] , [ exponent ] ;
 hex_number     = "0x" , hex_run ;
@@ -203,12 +294,17 @@ regex_flags = { "i" | "s" | "m" | "g" } ;
 ```ebnf
 (* Identifier *)
 identifier = letter , { letter | digit | "-" } ;
+(* Caveat: a hyphen-separated segment that is itself a preposition is
+   currently rejected — <from-date>, <price-with-tax>, <sorted-by-name>
+   do not parse. See GitLab #566.                                      *)
 
 (* Article *)
 article = "a" | "an" | "the" ;
 
-(* Preposition *)
-preposition = "from" | "to" | "for" | "with" | "into" | "against" | "via" | "on" | "as" ;
+(* Preposition — the ten prepositions recognised by the lexer.
+   Note: "as" is a binding keyword (Publish as ...), not a preposition. *)
+preposition = "from" | "to" | "for" | "with" | "into" | "against"
+            | "via" | "on" | "at" | "by" ;
 
 (* Basic character classes *)
 letter = "a" | "b" | ... | "z" | "A" | "B" | ... | "Z" ;
@@ -217,8 +313,11 @@ digit = "0" | "1" | ... | "9" ;
 (* Whitespace (ignored) *)
 whitespace = " " | "\t" | "\n" | "\r" ;
 
-(* Comment *)
-comment = "(*" , { any_char } , "*)" ;
+(* Comment. Block comments do not nest — the first "*)" closes.
+   "//" comments run to the end of the line.                    *)
+comment = block_comment | line_comment ;
+block_comment = "(*" , { any_char } , "*)" ;
+line_comment  = "//" , { any_char_except_newline } ;
 ```
 
 ## Special Feature Sets
@@ -294,13 +393,19 @@ The following identifiers are reserved:
 
 **Articles:** `a`, `an`, `the`
 
-**Prepositions:** `from`, `to`, `for`, `with`, `into`, `against`, `via`, `on`, `as`
+**Prepositions:** `from`, `to`, `for`, `with`, `into`, `against`, `via`, `on`, `at`, `by`
+
+**Binding keyword:** `as` (used by `Publish as <alias> <variable>`)
 
 **Control Flow:** `when`, `match`, `case`, `default`, `otherwise`, `where`, `and`, `or`, `not`, `is`
 
+**Iteration:** `each`, `in`, `parallel`, `concurrency`, `while`, `break` (`for` and `at` do double duty as prepositions)
+
+**Module:** `import`, `require`
+
 **Literals:** `true`, `false`, `empty`
 
-**Status Codes:** `OK`, `Created`, `Accepted`, `NoContent`, `BadRequest`, `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `InternalError`, `ServiceUnavailable`
+**Recognised status names:** `OK` (200), `Created` (201), `Accepted` (202), `NoContent` (204), `BadRequest` (400), `Unauthorized` (401), `Forbidden` (403), `NotFound` (404), `Conflict` (409), `Error` (500). Any other status name is accepted syntactically but maps to `200 OK` at runtime.
 
 **Special:** `Application-Start`, `Application-End`, `Success`, `Error`, `Handler`
 

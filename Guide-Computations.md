@@ -17,16 +17,98 @@ The Compute action belongs to the **OWN** semantic role - it transforms data int
 
 ## Built-in Operations
 
-The Compute action provides these built-in operations:
+The qualifier namespace is **closed** (ARO-0019 §3.3). A Compute qualifier must
+resolve to one of the built-ins below, a plugin qualifier (`handle.qualifier`),
+a chain (`a|b`), or a date offset (`-7d`). Anything else is an error at check
+time, naming the closest match:
+
+```
+error: Unknown Compute qualifier 'notaqualifier'
+  hint: Plugin qualifiers are namespaced: <bogus: handle.notaqualifier>
+  hint: Run `aro actions --qualifiers` for the full set
+```
+
+That used to be a silent pass-through — an invented qualifier compiled, passed
+`aro check`, exited `[OK]`, and returned the input unchanged, so the program
+printed the wrong value (GitLab #486). `aro actions --qualifiers` prints the
+live set, plugins included.
+
+### Text
+
+| Operation | Description | Input Types |
+|-----------|-------------|-------------|
+| `uppercase` | Convert to UPPERCASE | String |
+| `lowercase` | Convert to lowercase | String |
+| `trim` | Strip leading and trailing whitespace | String |
+| `replace` | Substring replacement; `with { find: …, replace: … }` | String |
+| `clip` | Truncate to a width; `with 40` | String |
+| `lines` | Split into a list of lines (no phantom trailing element) | String |
+| `markdown` | Render markdown to HTML | String |
+
+### Collections and Numbers
 
 | Operation | Description | Input Types |
 |-----------|-------------|-------------|
 | `length` | Character/element count | String, Array, Dictionary |
-| `count` | Alias for length | String, Array, Dictionary |
-| `hash` | Compute hash value | Any (converts to String) |
-| `uppercase` | Convert to uppercase | String |
-| `lowercase` | Convert to lowercase | String |
+| `count` | Alias for `length` | String, Array, Dictionary |
+| `take` | First N elements; `with 3` | String, Array |
+| `unique` | Remove duplicates, preserving first-seen order | String, Array |
+| `join` | Join into a string; `with { separator: ", " }` | Array |
+| `sum` | Total of a numeric collection | Array |
+| `avg` / `average` | Arithmetic mean | Array |
+| `random` | A random element, or a random Int below a bound | String, Array, Int, Float |
+| `fixed` | Round to N decimal places (2 by default); `with 3` | Int, Float, String |
 | `identity` | Return input unchanged | Any |
+
+### Hashing, Encoding and Escaping
+
+| Operation | Description | Input Types |
+|-----------|-------------|-------------|
+| `hash` / `sha256` | SHA-256 digest, hex-encoded | Any |
+| `html-escape` | Escape `& < > " '` for HTML | String |
+| `json-escape` | Escape for a JSON string literal | String |
+| `url-encode` / `url-decode` | Percent-encode a query value | String |
+| `base64-encode` / `base64-decode` | Standard Base64 | String |
+| `base64url-encode` / `base64url-decode` | URL-safe Base64 (JWTs) | String |
+
+Always `html-escape` untrusted values before rendering them into an HTML
+template — the template engine does not escape for you.
+
+### Dates
+
+| Operation | Description | Input Types |
+|-----------|-------------|-------------|
+| `date` | Parse an ISO 8601 string into a date | String |
+| `format` | Render a date | Date |
+| `distance` | Distance between two dates; `to <other>` | Date |
+
+### Sets
+
+| Operation | Description | Input Types |
+|-----------|-------------|-------------|
+| `intersect` | Elements in both; `with <other>` | Array, Dictionary |
+| `difference` | Elements in A not in B; `with <other>` | Array, Dictionary |
+| `union` | All unique elements; `with <other>` | Array, Dictionary |
+
+### Chaining
+
+Qualifiers chain with `|`, each stage resolving like a lone qualifier:
+
+```aro
+Compute the <slug: lowercase|trim> from the <title>.
+```
+
+### Not Qualifiers
+
+Two shapes are commonly mistaken for qualifiers, and the check-time diagnostic
+names both:
+
+- **Sorting, reversing and element access are actions**, not qualifiers:
+  `Sort the <ranked> from the <users> by "score".`,
+  `Reverse the <backwards> for the <items>.`,
+  `Extract the <first-item: first> from the <items>.`
+- **A result *type* uses `as`**, because the qualifier slot selects an
+  operation: `Compute the <n> as Float from <s>.`
 
 ### String Length
 
@@ -79,9 +161,10 @@ Compute the <lower: lowercase> from the <text>.
 
 ```aro
 Compute the <hash> from the <password>.
+Compute the <digest: sha256> from the <payload>.
 ```
 
-Returns an integer hash value useful for comparisons and checksums.
+Returns the SHA-256 digest as a hex string. `sha256` is an alias of `hash`.
 
 ## Naming Results
 
@@ -114,8 +197,8 @@ This syntax separates:
     Compute the <greeting-length: length> from the <greeting>.
     Compute the <farewell-length: length> from the <farewell>.
 
-    (* Both values are available for comparison *)
-    Compare the <greeting-length> against the <farewell-length>.
+    (* Both values are available - e.g. compare them in a guard *)
+    Log "Greeting is longer" to the <console> when <greeting-length> > <farewell-length>.
 
     Return an <OK: status> with {
         greeting: <greeting-length>,
@@ -209,7 +292,7 @@ Create the <list-b> with [1, 2, 3, 4].
 Compute the <common: intersect> from <list-a> with <list-b>.
 (* Result: [2, 3] *)
 
-Compute the <only-in-a: difference> from <list-a> with <list-b>.
+Compute the <a-only: difference> from <list-a> with <list-b>.
 (* Result: [5] *)
 
 Compute the <all: union> from <list-a> with <list-b>.
@@ -313,8 +396,8 @@ Compute the <checksum: Hash.md5> from the <content>.
 (Hash Password: Security) {
     Extract the <password> from the <input: password>.
 
-    (* Use custom sha256 computation from plugin *)
-    Compute the <password-hash: sha256> from the <password>.
+    (* Use custom sha256 computation from plugin (namespaced by the plugin handle) *)
+    Compute the <password-hash: Hash.sha256> from the <password>.
 
     Return an <OK: status> with <password-hash>.
 }
@@ -354,8 +437,8 @@ Compute the <normalized-email: lowercase> from the <email>.
 ```aro
 Compute the <base-price> from <quantity> * <unit-price>.
 Compute the <discounted> from <base-price> * (1 - <discount>).
-Compute the <with-tax> from <discounted> * (1 + <tax-rate>).
-Compute the <final: identity> from <with-tax>.
+Compute the <taxed> from <discounted> * (1 + <tax-rate>).
+Compute the <final: identity> from <taxed>.
 ```
 
 ## Related Actions
@@ -369,6 +452,7 @@ Compute the <final: identity> from <with-tax>.
 
 ## See Also
 
-- [Actions](Actions.md) - Overview of all actions
-- [Variables](Variables.md) - Variable binding and scoping
-- [Language Fundamentals Specification](https://github.com/KrisSimon/aro/blob/main/Proposals/ARO-0001-language-fundamentals.md) - Core syntax including qualifier-as-name
+- [Actions](Guide-Actions) - Overview of all actions
+- [Variables](Guide-Variables) - Variable binding and scoping
+- [Reference: Actions](Reference-Actions) - The Compute qualifier table, and every other action
+- [Language Fundamentals Specification](https://github.com/arolang/aro/blob/main/Proposals/ARO-0001-language-fundamentals.md) - Core syntax including qualifier-as-name

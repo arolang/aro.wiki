@@ -42,6 +42,19 @@ ARO has two execution modes with different requirements:
 | **Interpreter** | `aro run ./MyApp` | Just the `aro` binary |
 | **Native Compilation** | `aro build ./MyApp` | Additional toolchain (see below) |
 
+### Verifying the Install
+
+```bash
+aro --version
+aro --help          # lists every subcommand
+aro help build      # detailed help for one subcommand
+```
+
+The subcommands are `run` (the default), `debug`, `build`, `compile`, `check`,
+`diff`, `test`, `repl`, `new`, `add`, `remove`, `plugins`, `actions`, `ui`,
+`lsp`, `mcp`, `ask`, and `kernel`. Only `build` needs the extra toolchain below;
+everything else works with the binary alone.
+
 ---
 
 ## Interpreter Mode (aro run)
@@ -68,20 +81,40 @@ Native compilation produces standalone executables that don't require ARO or Swi
 ### macOS
 
 #### Requirements
-- **LLVM** (provides `llc` for LLVM IR to object file compilation)
+- **LLVM 20** (provides `llc` for LLVM IR to object file compilation)
 - **Xcode Command Line Tools** (provides the system linker)
 
 #### Installation
 
 ```bash
-# Install LLVM via Homebrew
-brew install llvm
+# Install LLVM 20 via Homebrew
+brew install llvm@20
 
 # Verify installation
-/opt/homebrew/opt/llvm/bin/llc --version
+/opt/homebrew/opt/llvm@20/bin/llc --version
 ```
 
-The ARO linker automatically finds LLVM in standard Homebrew locations.
+The ARO linker looks for `llc` in this order, and falls back to `which llc`:
+
+```
+/opt/homebrew/opt/llvm/bin/llc
+/usr/local/opt/llvm/bin/llc
+/usr/bin/llc
+/usr/local/bin/llc
+/usr/bin/llc-14
+```
+
+Note that none of these is the versioned keg path — `brew install llvm@20`
+lands in `/opt/homebrew/opt/llvm@20/bin`, which the list does not include. Put
+it on `PATH` so the `which llc` fallback finds it:
+
+```bash
+export PATH="/opt/homebrew/opt/llvm@20/bin:$PATH"   # Apple Silicon
+export PATH="/usr/local/opt/llvm@20/bin:$PATH"      # Intel Mac
+```
+
+`LLVM_PATH` does **not** affect `aro build` — it is only read by `Package.swift`
+when you compile ARO itself from source (see [Build from Source](#build-from-source)).
 
 #### Verification
 
@@ -89,7 +122,7 @@ The ARO linker automatically finds LLVM in standard Homebrew locations.
 # Test native compilation
 mkdir -p HelloWorld
 echo '(Application-Start: Hello) {
-    Log the <message> for the <console> with "Hello from native binary!".
+    Log "Hello from native binary!" to the <console>.
     Return an <OK: status> for the <startup>.
 }' > HelloWorld/main.aro
 
@@ -100,24 +133,26 @@ aro build ./HelloWorld
 ### Linux
 
 #### Requirements
-- **LLVM 14** (provides `llc` for LLVM IR compilation)
-- **Clang 14** (used as the linker)
+- **LLVM 20** (provides `llc` for LLVM IR compilation)
+- **Clang 20** (used as the linker)
 - **Swift runtime libraries** (linked into the binary)
 
 #### Installation (Ubuntu/Debian)
 
 ```bash
-# Install LLVM and Clang
-sudo apt-get update
-sudo apt-get install -y llvm-14 clang-14
+# Install LLVM 20 and Clang 20 (via the official LLVM apt script)
+wget https://apt.llvm.org/llvm.sh
+chmod +x llvm.sh
+sudo ./llvm.sh 20
+sudo apt-get install -y llvm-20-dev clang-20
 
-# Install Swift (if not already installed)
+# Install Swift 6.3 (if not already installed)
 # Download from https://swift.org/download/
 # Or use swiftly: https://github.com/swift-server/swiftly
 
 # Verify installation
-llc-14 --version
-clang-14 --version
+llc-20 --version
+clang-20 --version
 ```
 
 #### Installation (Fedora/RHEL)
@@ -211,13 +246,13 @@ aro build .\HelloWorld
 ## Build from Source
 
 ### Prerequisites (All Platforms)
-- **Swift 6.2** or later
+- **Swift 6.3** or later
 - **Git**
 
 ### macOS
 
 ```bash
-# Xcode 16.3+ includes Swift 6.2
+# Xcode 26.4.1+ includes Swift 6.3
 xcode-select --install
 
 git clone https://github.com/arolang/aro.git
@@ -261,12 +296,17 @@ swift build -c release
 
 ### macOS: "llc not found"
 
-Install LLVM:
+Install LLVM 20:
 ```bash
-brew install llvm
+brew install llvm@20
 ```
 
-If ARO still can't find it, the binary is at `/opt/homebrew/opt/llvm/bin/llc`.
+Homebrew keeps it keg-only at `/opt/homebrew/opt/llvm@20/bin/llc`, which is not
+one of the paths ARO probes. Add it to `PATH`:
+
+```bash
+export PATH="/opt/homebrew/opt/llvm@20/bin:$PATH"
+```
 
 ### macOS: Gatekeeper Warning
 
@@ -279,9 +319,15 @@ xattr -d com.apple.quarantine /usr/local/bin/aro
 
 Ensure Swift is properly installed and the runtime libraries are at `/usr/lib/swift/linux/` or `/usr/share/swift/usr/lib/swift/linux/`.
 
+If they live somewhere else, point the linker at them with `SWIFT_LIB_PATH`:
+
+```bash
+export SWIFT_LIB_PATH=/path/to/usr/lib/swift/linux
+```
+
 ### Linux: Linker hangs or times out
 
-This can happen with older versions of `swiftc`. ARO uses `clang` as the linker on Linux to avoid this issue. Ensure `clang-14` is installed.
+This can happen with older versions of `swiftc`. ARO uses `clang` as the linker on Linux to avoid this issue. Ensure `clang-20` is installed.
 
 ### Windows: "ACCESS_VIOLATION" when running compiled binary
 
@@ -310,7 +356,12 @@ For the best development experience, install the ARO language extensions:
 - **Visual Studio Code**: Search for "ARO Language" in Extensions
 - **IntelliJ/WebStorm**: Search for "ARO Language" in Plugins
 
-See [IDE Integration](IDE-Integration) for more details.
+Both talk to the language server that ships with the binary — `aro lsp` — so any
+editor with LSP support can be wired up by hand. `aro mcp` exposes the same
+toolchain to AI agents over the Model Context Protocol.
+
+See [Editor and IDE Tooling](Guide-IDE-Tooling) for more details, and
+[Notebooks](Guide-Notebooks) for `aro repl` and the Jupyter kernel.
 
 ---
 
