@@ -134,4 +134,6 @@ aro run ./HelloWorld
 
 ## Version
 
-This documentation covers ARO 1.0.
+This documentation tracks the current release series, 0.12.x. ARO is
+pre-1.0: the language is still moving, and a page can describe behaviour that a
+later release changes. `aro --version` prints the build you have.

@@ -2,6 +2,10 @@
 
 This guide covers installing ARO on macOS, Linux, and Windows, including the requirements for native compilation.
 
+Not every feature is available on every platform. The Platform Support table in
+the [README](https://github.com/arolang/aro/blob/main/README.md) is the
+contract — check it before relying on a service on Windows in particular.
+
 ## Quick Install
 
 ### macOS (Homebrew)
@@ -248,6 +252,8 @@ aro build .\HelloWorld
 ### Prerequisites (All Platforms)
 - **Swift 6.3** or later
 - **Git**
+- **macOS 15.0** or later, if you are on macOS — `Package.swift` declares
+  `.macOS(.v15)`, so an older system will not build
 
 ### macOS
 

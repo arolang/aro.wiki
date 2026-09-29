@@ -184,15 +184,24 @@ ARO has no optional types (`?`, `null`, `undefined`, `Option<T>`). Every variabl
 
 ### What Happens When Data Doesn't Exist?
 
-The runtime throws a descriptive error:
+A missing value never becomes a null. Where a statement genuinely fails, the
+runtime reconstructs it as the error message:
+
+```
+Cannot retrieve the user from the user-repository where id = 123
+```
+
+A repository `Retrieve` that matches nothing is **not** one of those failures.
+It binds an **empty list**; with a `where` clause matching exactly one row it
+binds that record rather than a one-element list. The only throw on that path is
+a repository that does not exist. So guard on the result — the statement does
+not fail for you:
 
 ```aro
 (Get User: API) {
     Extract the <id> from the <pathParameters: id>.
     Retrieve the <user: User> from the <user-repository> where <id> is <id>.
-    (* If user doesn't exist, runtime throws: *)
-    (* "Cannot retrieve the user from the user-repository where id = 123" *)
-
+    Return a <NotFound: status> for the <user> when <user> is empty.
     Return an <OK: status> with <user>.
 }
 ```
@@ -209,14 +218,14 @@ if (user === null) {
 console.log(user.name);
 ```
 
-ARO code:
+ARO code — `is empty`, never `is null`:
 
 ```aro
 Retrieve the <user> from the <user-repository> where <id> is <id>.
 Log <user: name> to the <console>.
 ```
 
-The runtime error message IS the error handling. See the [Error Handling](Guide-Error-Handling) chapter for more details.
+See the [Error Handling](Guide-Error-Handling) chapter for more details.
 
 ## OpenAPI Without HTTP
 

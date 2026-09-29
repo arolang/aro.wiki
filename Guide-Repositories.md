@@ -285,6 +285,105 @@ Repositories are keyed by **name alone** and are shared across the entire applic
 
 **Implication:** because repository names are global, choose names that are unique across the whole application. Two unrelated domains that both use `<message-repository>` will share one storage container. Prefix domain-specific repositories to keep them distinct (`<chat-message-repository>`, `<audit-message-repository>`).
 
+### Shared across callers, too
+
+"Shared across the entire application" includes callers. A repository does not
+belong to whoever triggered the feature set, so on a multi-user server every
+visitor reads and writes the same rows:
+
+```aro
+(addToCart: Shop API) {
+    Extract the <item> from the <request: body>.
+    Store the <item> into the <cart-repository>.   (* everyone's cart *)
+    Return a <Created: status> with <item>.
+}
+```
+
+That is correct for a catalogue, a cache or a rate-limit table, and wrong for
+anything belonging to a person.
+
+### Declaring who a repository belongs to
+
+A repository's scope is a `Configure` setting, next to its `ttl` and `maxSize`
+(ARO-0094, and #886 for why it is `Configure` rather than a verb of its own):
+
+```aro
+(Application-Start: Shop) {
+    Configure the <catalogue-repository: scope> with "application".
+    Configure the <cart-repository: scope>      with "session".
+    Configure the <sessions-repository: scope>  with "application".
+
+    Start the <http-server> with <contract>.
+    Keepalive the <application> for the <events>.
+    Return an <OK: status> for the <startup>.
+}
+```
+
+Setting a scope *and* a TTL takes one statement, because two `Configure`
+statements naming one repository are an immutable rebind:
+
+```aro
+Configure the <cart-repository> with { scope: "session", ttl: 3600 }.
+```
+
+The handler above is now correct as written — `Store the <item> into the
+<cart-repository>.` writes to the cart of whoever is calling, and two visitors
+have two carts. No statement restates the scope, which is the point: a filter
+you have to remember on every line is a safety property you will eventually
+forget.
+
+| Scope | Belongs to | Lives until |
+|-------|-----------|-------------|
+| `"application"` | the whole program — the default, and what every repository was before | the process ends |
+| `"session"` | one authenticated caller, across requests and reconnects | the session expires or is revoked |
+| `"connection"` | one transport connection, identifying nobody | the socket closes |
+
+`session` and `connection` are separate because the difference is a security
+property. A session is an identity: something authenticated it, it survives a
+reconnect, and it can be revoked. A connection is a transport lifetime: anyone
+who can open a socket has one. A TCP peer therefore gets `connection` and not
+`session`, until `Attach` promotes it.
+
+A caller-scoped repository that cannot find its caller **fails**:
+
+```
+Cannot store the item into the cart-repository. cart-repository is
+session-scoped and this feature set has no session.
+```
+
+Never the application-wide repository, and never an empty one — both are silent,
+and the first is one user reading another's data. `aro check` reports the cases
+it can see statically, such as a session-scoped repository touched from
+`Application-Start`.
+
+### Where the caller comes from
+
+| Transport | Identity | Resolved |
+|-----------|----------|----------|
+| HTTP | the session cookie | on every request, before any feature set runs |
+| WebSocket | the cookie on the upgrade | once, at the upgrade, then held for the connection |
+| TCP socket | the connection | at connect; `Attach` promotes it to a session |
+
+The cookie is declared in `openapi.yaml`, because ARO is contract-first and the
+session is part of the contract:
+
+```yaml
+components:
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: aro_session
+```
+
+It carries an opaque id and nothing else; the state lives in an ordinary
+application-scoped `sessions-repository` that your program declares. That is
+what makes logout a `Delete` statement rather than a framework feature — a
+framework that puts the session *in* the cookie cannot revoke it.
+
+`Examples/SessionScopedCart` is a complete shop, and ARO-0094 has the cookie's
+full requirements, the eviction rules and what `Attach` does.
+
 ## Complete Example: Simple Chat Application
 
 ### main.aro

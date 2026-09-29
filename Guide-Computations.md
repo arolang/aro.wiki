@@ -71,8 +71,18 @@ live set, plugins included.
 | `base64-encode` / `base64-decode` | Standard Base64 | String |
 | `base64url-encode` / `base64url-decode` | URL-safe Base64 (JWTs) | String |
 
-Always `html-escape` untrusted values before rendering them into an HTML
-template — the template engine does not escape for you.
+Whether the template engine escapes for you depends on the template's
+extension. A template whose path ends `.html` or `.htm` escapes what it prints;
+`.tpl`, `.txt` and `.md` do not — so a `.tpl` that emits HTML still needs
+`html-escape` (GitLab #476).
+
+Both output forms follow the same rule — `Print <x> to the <template>.` and the
+`{{ <x> }}` shorthand — and each opts out its own way: `<template: raw>` for
+`Print`, the `| raw` filter for the shorthand. Escaping runs *after* the
+filters, so `{{ <body> | markdown | raw }}` is how a markup-emitting filter
+stays markup.
+
+Do not hand-escape into an escaping template, or the reader sees `&amp;lt;`.
 
 ### Dates
 
@@ -343,19 +353,31 @@ Compute the <common: intersect> from <obj-a> with <obj-b>.
 
 ## Extending via Plugins
 
-The `ComputationService` protocol allows plugins to add custom computations.
+The qualifier namespace is closed to invented names, but not to your project: a
+plugin can register **qualifiers** of its own, and the runtime adds them to
+`QualifierRegistry` alongside the built-ins. That is the whole mechanism — there
+is no separate computation API to implement.
 
-### ComputationService Protocol
+A plugin's qualifiers are **namespaced** by the handle it declares, so they can
+never collide with a built-in or with another plugin. Declare the handle at the
+root of `plugin.yaml`, in PascalCase:
 
-```swift
-public protocol ComputationService: Sendable {
-    func compute(named: String, input: Any) async throws -> any Sendable
-}
+```yaml
+name: plugin-hash
+version: 1.0.0
+handle: Hash
+provides:
+  - type: swift-plugin
+    path: Sources/
 ```
+
+The qualifier names themselves are declared plainly — no prefix — in the
+plugin's metadata; the runtime registers each one as `handle.qualifier`.
 
 ### Creating a Custom Computation Plugin
 
-Create a plugin with qualifier handlers that provide custom computations:
+Scaffold the plugin with `aro new plugin hash --lang swift`, then give it
+qualifier handlers:
 
 ```swift
 // Plugins/plugin-swift-hash/Sources/HashPlugin.swift
@@ -390,7 +412,7 @@ Compute the <hash: Hash.sha256> from the <password>.
 Compute the <checksum: Hash.md5> from the <content>.
 ```
 
-2. Use in ARO code:
+In a feature set:
 
 ```aro
 (Hash Password: Security) {
@@ -405,7 +427,14 @@ Compute the <checksum: Hash.md5> from the <content>.
 
 ### Plugin Discovery
 
-Plugins are automatically discovered from the `plugins/` directory relative to your application. See the Plugin chapter for full details on plugin development.
+Plugins are discovered automatically from the `Plugins/` directory beside your
+application, one subdirectory per plugin, each with a `plugin.yaml` — the layout
+`aro new plugin` scaffolds and `aro add` installs. A lowercase `plugins/` is
+still read, with a deprecation warning, and will stop being read (GitLab #848).
+
+`aro actions --qualifiers` lists the live set, plugin qualifiers included. See
+the [Package Manager](Guide-Package-Manager) chapter for full details on plugin
+development.
 
 ## Common Patterns
 

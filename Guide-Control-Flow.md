@@ -135,7 +135,7 @@ match <value> {
         }
     }
 
-    Transform the <updated-order> from the <order> with { status: <new-status> }.
+    Merge the <updated-order> from the <order> with { status: <new-status> }.
     Store the <updated-order> into the <order-repository>.
     Return an <OK: status> with <updated-order>.
 }
@@ -452,8 +452,8 @@ Check error conditions early with guarded returns:
     Compute the <discount> from <total> * 0.1 when <total> >= 100.
 
     (* Build the final order, folding in the discount when present.
-       Transform binds a NEW name - variables are immutable. *)
-    Transform the <priced-order> from the <order> with { discount: <discount> } when <discount> exists.
+       Merge binds a NEW name - variables are immutable. *)
+    Merge the <priced-order> from the <order> with { discount: <discount> } when <discount> exists.
 
     Store the <priced-order> into the <order-repository>.
     Return a <Created: status> with <priced-order>.

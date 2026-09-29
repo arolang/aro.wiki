@@ -31,9 +31,11 @@ The fundamental unit of organization in ARO is the **feature set**. A feature se
 
 The `: sum` on `<subtotal: sum>` is a **qualifier** — it names the operation,
 while the base name is the variable it binds to. `Compute` with no qualifier and
-no expression returns its input unchanged, so `Compute the <subtotal> for the
-<amounts>.` would quietly bind the whole list. See
-[Computations](Guide-Computations) for the full qualifier set.
+no expression falls through to `identity`, so `Compute the <subtotal> for the
+<amounts>.` would quietly bind the whole list. A qualifier that is not a real
+operation is the other case, and it is loud: the namespace is closed, so
+`<subtotal: grand-total>` is a check-time error, naming the closest built-in when
+there is one. See [Computations](Guide-Computations) for the full qualifier set.
 
 Every feature set has:
 - A **name** (`Calculate Order Total`)
@@ -131,6 +133,11 @@ Send the <user> to the <user: email>.
 
 A published variable is visible to other feature sets **in the same business
 activity** — not application-wide. See [Multi-File Applications](#multi-file-applications).
+
+Only `Publish` and `Emit` actually declare the EXPORT role. `Store`, `Log` and
+`Send` read as exports and declare **RESPONSE**
+([ARO-0004 §2.4](https://github.com/arolang/aro/blob/main/Proposals/ARO-0004-actions.md));
+`aro actions` prints the live table.
 
 ## Prepositions
 
@@ -465,8 +472,9 @@ paths:
 Two details worth internalising early:
 
 - **In-place edits use `Update … into … where`.** Merging a patch onto a value
-  you hold is `Merge the <updated: product> with <updates>.` — `Transform … with`
-  ignores its `with` clause and hands the value back unchanged.
+  you hold is `Merge the <updated: product> with <updates>.` — `Transform` has no
+  patch clause at all; its result qualifier picks a type conversion
+  (`<n: int>`, `<s: string>`, `<j: JSON>`), and anything else is identity.
 - **A `Retrieve` that matches nothing binds an empty list, not an error.**
   `GET /products/999` answers `200 {"data":[]}`. If a miss should be a 404,
   say so: `Return a <NotFound: status> for the <product> when <product> is empty.`

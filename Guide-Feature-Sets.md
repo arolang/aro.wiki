@@ -130,7 +130,9 @@ paths:
 
 `Update … into … where` patches a stored record in place. Merging a patch onto a
 value you are already holding is `Merge the <updated-user: user> with <updates>.`
-— `Transform … with` ignores its `with` clause and returns the value unchanged.
+— `Transform` has no patch clause at all; its result qualifier picks a type
+conversion (`<n: int>`, `<s: string>`, `<j: JSON>`), and anything else is
+identity.
 
 #### Path Parameters
 

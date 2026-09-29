@@ -151,7 +151,7 @@ Grant the <access> for the <user> when <user: active> is true and <user: verifie
     Retrieve the <user> from the <user-repository> where <id> is <user-id>.
     Return a <NotFound: status> for the <missing: user> when <user> is empty.
 
-    Transform the <updated-user> from the <user> with <updates>.
+    Merge the <updated-user> from the <user> with <updates>.
     Store the <updated-user> into the <user-repository>.
     Return an <OK: status> with <updated-user>.
 }
@@ -448,7 +448,7 @@ Provides additional data or parameters.
 ```aro
 Create the <user> with <user-data>.
 Create the <config> with { debug: true, port: 8080 }.
-Transform the <updated> from the <user> with <updates>.
+Merge the <updated> from the <user> with <updates>.
 Send the <message> to the <connection> with "Hello, World!".
 Log "Application started" to the <console>.
 ```

@@ -155,24 +155,49 @@ Create the <order> with {
 
 ### Compute
 
-Perform calculations:
+Perform calculations. The **qualifier** names the operation; the base name is
+the variable it binds to:
 
 ```aro
-Compute the <total> for the <items>.
-Compute the <hash> for the <password>.
-Compute the <tax> for the <subtotal>.
-Compute the <average> for the <values>.
+Compute the <total: sum> from the <amounts>.
+Compute the <password-hash: hash> from the <password>.
+Compute the <mean: avg> from the <values>.
+Compute the <tax> from <subtotal> * 0.19.
 ```
+
+With neither a qualifier nor an expression, `Compute` falls through to
+`identity` and binds its input unchanged — `Compute the <total> for the
+<items>.` quietly binds the whole list rather than summing it. An
+*unrecognised* qualifier is a different matter: the qualifier namespace is
+closed, so `<total: grand-sum>` is a check-time error, naming the closest
+built-in when there is one. See [Computations](Guide-Computations) for the full
+set.
 
 ### Transform
 
-Convert or map data:
+Convert a value to another type, or render a template. The conversion comes
+from the **result qualifier** — `string`, `int` / `integer`, `double` /
+`float`, `bool` / `boolean`, `json`; anything else is `identity`, which hands
+the value back unchanged:
 
 ```aro
-Transform the <dto> from the <entity>.
-Transform the <response> from the <data>.
-Transform the <updated-user> from the <user> with <updates>.
-Transform the <formatted-date> from the <date>.
+Transform the <count-text: string> from the <count>.
+Transform the <quantity: int> from the <raw-quantity>.
+Transform the <payload: JSON> from the <record>.
+```
+
+When the object is `<template: path>`, `Transform` renders that template
+instead (see [ARO-0050](https://github.com/arolang/aro/blob/main/Proposals/ARO-0050-template-engine.md)):
+
+```aro
+Transform the <page> from the <template: user.html>.
+```
+
+`Transform` takes `from`, `into` and `to`. It has no patch clause — to merge
+fields onto a record you are holding, use `Merge`:
+
+```aro
+Merge the <updated-user> from the <user> with { status: "active" }.
 ```
 
 ### Validate
@@ -306,9 +331,17 @@ Throw a <NotFoundError> for the <missing: user>.
 Throw an <AuthenticationError> for the <invalid: token>.
 ```
 
-## EXPORT Actions
+## EXPORT and RESPONSE Actions
 
-These actions publish data or send to external systems.
+These actions publish data or send it to external systems. Their declared roles
+do not divide the way the names read: only `Publish` and `Emit` are EXPORT.
+`Store`, `Log`, `Send`, `Write` and `Notify` declare **RESPONSE**, and `Delete`
+declares OWN.
+
+That mismatch is deliberate rather than a typo — roles drive data-flow analysis,
+so changing one changes behaviour. It is recorded in
+[ARO-0004 §2.4](https://github.com/arolang/aro/blob/main/Proposals/ARO-0004-actions.md).
+`aro actions` prints the live table.
 
 ### Store
 
@@ -330,7 +363,7 @@ Update the <patch> into the <user-repository> where <id> is <user-id>.
 
 ### Publish
 
-Make variables globally available:
+Make a variable visible to other feature sets:
 
 ```aro
 Publish as <current-user> <user>.
@@ -338,7 +371,25 @@ Publish as <app-config> <config>.
 Publish as <connection-pool> <pool>.
 ```
 
-Published variables can be accessed from any feature set.
+Two conditions gate the read, and both are enforced by the runtime:
+
+1. **Same business activity.** The reader's activity must equal the publisher's
+   (an empty activity on either side passes — that is how framework lookups
+   work). A reader in a different activity gets a named error:
+
+   ```
+   Variable 'user-config' is not accessible from 'Ready Handler': it was published in 'Order Service'
+   ```
+
+2. **The publishing execution's lifetime.** The symbol is dropped when the
+   publishing feature set returns, on the success, default and error paths
+   alike. `Application-Start` and `Application-End` are the exception: what they
+   publish lives for the whole process, which is where application-wide
+   configuration belongs.
+
+A feature set also only publishes when it actually *runs* — an activity nothing
+triggers never executes its `Publish as`. See
+[Feature Sets](Guide-Feature-Sets) and `Examples/Scoping` for worked cases.
 
 ### Log
 
@@ -454,9 +505,10 @@ Three actions make data available outside your feature set. Use this guide to pi
 
 | Aspect | Store | Emit | Publish |
 |--------|-------|------|---------|
-| **Target** | Repository | Event bus | Global registry |
+| **Target** | Repository | Event bus | Published-symbol registry |
 | **Triggers** | Repository observers | Event handlers | Nothing |
-| **Data lifespan** | Persistent (app lifetime) | Transient (handler execution) | Persistent (app lifetime) |
+| **Data lifespan** | Persistent (app lifetime) | Transient (handler execution) | The publishing execution (app lifetime only from `Application-Start`) |
+| **Visible to** | Any feature set | Matching handlers | Feature sets in the same business activity |
 | **Access pattern** | `Retrieve` later | `Extract` in handler | Direct variable access |
 | **Use case** | CRUD data, audit logs | Reactive workflows, sagas | Shared config, singletons |
 

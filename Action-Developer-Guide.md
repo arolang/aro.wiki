@@ -91,19 +91,25 @@ Actions are categorized by semantic role:
 |------|-------------|---------------|
 | `request` | External → internal (data enters the feature set) | Extract, Parse, Retrieve, Fetch, Probe, Pull, Clone |
 | `own` | Internal → internal (transform owned data) | Compute, Validate, Compare, Create, Transform, Stage, Checkout |
-| `response` | Internal → external (produce a response) | Return, Throw |
-| `export` | Make data globally accessible / export it | Publish, Store, Log, Send, Emit, Commit, Push, Tag |
+| `response` | Internal → external (produce a response) | Return, Throw, Store, Log, Send, Write, Notify, Render |
+| `export` | Make data globally accessible / export it | Publish, Emit, Commit, Push, Tag, Schedule |
 | `server` | Service lifecycle operations | Start, Stop, Connect, Close |
 
 ```swift
 public enum ActionRole: String, Sendable, CaseIterable {
-    case request    // External -> Internal (Extract, Retrieve, Parse, Fetch, Pull, Clone)
-    case own        // Internal -> Internal (Compute, Validate, Create, Transform, Stage, Checkout)
-    case response   // Internal -> External (Return, Throw)
-    case export     // Publish / export (Publish, Store, Log, Emit, Commit, Push, Tag)
-    case server     // Service operations (Start, Stop, Connect, Close)
+    case request    // External -> Internal (Extract, Retrieve, Receive)
+    case own        // Internal -> Internal (Compute, Validate, Compare)
+    case response   // Internal -> External (Return, Throw, Send)
+    case export     // Publish mechanism
+    case server     // Server/service operations (Start, Stop, Connect, Close)
 }
 ```
+
+`Store`, `Log`, `Send` and `Write` read as exports and declare `.response`.
+That is deliberate, not a typo: roles drive data-flow analysis, so changing one
+changes behaviour. The dispute is recorded in
+[ARO-0004 §2.4](https://github.com/arolang/aro/blob/main/Proposals/ARO-0004-actions.md).
+Run `aro actions` for the live table before assuming a role.
 
 Choose the role that best describes your action's primary purpose.
 

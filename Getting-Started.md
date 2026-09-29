@@ -6,7 +6,10 @@ This guide walks you through installing ARO and creating your first application.
 
 ### Prerequisites
 
-- macOS 13.0+ or Linux
+- macOS 15.0+, Linux, or Windows — `Package.swift` declares `.macOS(.v15)`.
+  Windows is supported with caveats: see the Platform Support table in the
+  [README](https://github.com/arolang/aro/blob/main/README.md) for what works
+  where.
 - Swift 6.3 or later
 
 ### Building from Source

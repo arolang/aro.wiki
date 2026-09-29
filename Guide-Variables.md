@@ -154,12 +154,12 @@ Data flows through statements sequentially:
     (* Validation *)
     Validate the <order-valid> for <order-data>.
 
-    (* Transformation *)
-    Transform the <order> from the <order-data>.
+    (* Construction *)
+    Create the <order> with <order-data>.
 
     (* Enrichment *)
-    Compute the <total> for the <order: items>.
-    Transform the <enriched-order> from the <order> with { total: <total> }.
+    Compute the <total: sum> from the <order: items>.
+    Merge the <enriched-order> from the <order> with { total: <total> }.
 
     (* Persistence *)
     Store the <enriched-order> into the <order-repository>.
@@ -180,10 +180,10 @@ Data can flow through different paths:
     (* Guard path - validate the input *)
     Return a <BadRequest: status> for the <invalid: request> when <user-id> == "".
 
-    (* Success path - Retrieve throws automatically if no record matches *)
+    (* Success path - a Retrieve miss binds an empty list, so guard on it *)
     Retrieve the <user> from the <user-repository> where <id> is <user-id>.
-    Transform the <user-response> from the <user>.
-    Return an <OK: status> with <user-response>.
+    Return a <NotFound: status> for the <user> when <user> is empty.
+    Return an <OK: status> with <user>.
 }
 ```
 
@@ -293,22 +293,26 @@ Once bound, a variable's value doesn't change:
 Extract the <user-id> from the <request>.
 (* user-id is now "123" - it won't change *)
 
-(* To "modify", create a new variable *)
-Transform the <new-value> from the <user-id>.
+(* To "modify", bind a new name *)
+Compute the <clean-id: trim> from the <user-id>.
 ```
 
 ### Creating Modified Copies
 
-Use `Transform` with `with` to create modified copies:
+Use `Merge` to create a modified copy — `Transform` converts a value's type, it
+does not take a patch:
 
 ```aro
 Retrieve the <user> from the <user-repository> where <id> is <id>.
 (* user is { name: "John", status: "pending" } *)
 
-Transform the <active-user> from the <user> with { status: "active" }.
+Merge the <active-user> from the <user> with { status: "active" }.
 (* active-user is { name: "John", status: "active" } *)
 (* user is still { name: "John", status: "pending" } *)
 ```
+
+To patch a record that is already stored, `Update … into … where` rewrites it
+in place instead.
 
 ## Repositories
 

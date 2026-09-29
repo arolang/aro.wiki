@@ -54,6 +54,9 @@
 - [Statements](Reference-Statements)
 - [Actions Reference](Reference-Actions)
 - [System Objects](Reference-System-Objects)
+- [CLI Reference](Reference-CLI)
+- [Environment Variables](Reference-Environment-Variables)
+- [Configuration Keys](Reference-Configuration-Keys)
 
 ---
 

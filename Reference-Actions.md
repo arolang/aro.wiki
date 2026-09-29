@@ -204,12 +204,27 @@ Request the <result> via PUT the <url> with <update-data>.
 Request the <result> via DELETE the <url>.
 ```
 
-**Response Metadata:**
-After a request, these variables are available:
-- `result` - Parsed response body (JSON as map/list, or string)
-- `result.statusCode` - HTTP status code (e.g., 200, 404)
-- `result.headers` - Response headers as map
-- `result.isSuccess` - Boolean: true if status 200-299
+**Response Envelope:**
+`Request` binds a response envelope with three fields. Read them with
+`Extract`:
+
+| Field | Description |
+|-------|-------------|
+| `body` | Parsed response body (JSON map/list, or string) |
+| `status` | HTTP status code (e.g., 200, 404) |
+| `headers` | Response headers as a map |
+
+```aro
+Request the <response> from the <api-url>.
+Extract the <users> from the <response: body>.
+Extract the <status> from the <response: status>.
+```
+
+Unknown keys fall through to the body, so `Extract the <name> from the
+<response: name>` reads a field off a JSON-object body directly. Read the
+envelope with `Extract`, not with a qualifier in expression position:
+`Log <response: status> to the <console>.` fails with *Cannot access property
+'status' on AROHTTPResult*.
 
 **Valid Prepositions:** `from`, `to`, `via`
 
@@ -490,20 +505,30 @@ Compute the <common: intersect> from <obj-a> with <obj-b>.
 
 ### Transform
 
-Converts or maps data.
+Converts a value to another type, or renders a template.
 
 **Syntax:**
 ```aro
-Transform the <result> from the <source>.
-Transform the <result> from the <source> with <modifications>.
+Transform the <result: type> from the <source>.
+Transform the <result> from the <template: path>.
 ```
+
+The **result qualifier** selects the conversion: `string`, `int` / `integer`,
+`double` / `float`, `bool` / `boolean`, `json`. Any other qualifier — and a bare
+result with no qualifier — is `identity`, which hands the value back unchanged.
+When the object is `<template: path>` the action renders that template instead
+([ARO-0050](https://github.com/arolang/aro/blob/main/Proposals/ARO-0050-template-engine.md)).
 
 **Examples:**
 ```aro
-Transform the <dto> from the <entity>.
-Transform the <updated-user> from the <user> with <updates>.
-Transform the <response> from the <data>.
+Transform the <count-text: string> from the <count>.
+Transform the <quantity: int> from the <raw-quantity>.
+Transform the <payload: JSON> from the <record>.
+Transform the <page> from the <template: user.html>.
 ```
+
+`Transform` has no patch clause. To merge fields onto a record you are holding,
+use [`Merge`](#merge); to patch a stored record, use `Update … into … where`.
 
 **Valid Prepositions:** `from`, `into`, `to`
 

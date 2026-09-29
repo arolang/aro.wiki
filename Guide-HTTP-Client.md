@@ -109,12 +109,22 @@ Read the envelope with `Extract`, not with a qualifier in expression position:
 
 ## Implementation Notes
 
-- Uses ARO's built-in HTTP client (URLSession-based)
+- There are two client implementations in the runtime, and `Request` uses the
+  URLSession-based one on both macOS and Linux (on Linux via
+  `FoundationNetworking`) — it copes with the sync-to-async bridging a compiled
+  binary does, where the NIO client can block on a semaphore. The
+  SwiftNIO/AsyncHTTPClient client, `AROHTTPClient`, is what serves outbound
+  OpenAPI callbacks.
 - Compatible with both interpreter (`aro run`) and compiled binaries (`aro build`)
 - Default timeout: 30 seconds; `with { timeout: 60 }` sets it, in **seconds**
 - Automatically parses JSON responses
 - Thread-safe for concurrent requests
-- Available on macOS and Linux (not Windows)
+- **Windows has no HTTP client at all** — a `Request` there fails with
+  *HTTP client is not available on this platform*
+  ([#681](https://github.com/arolang/aro/issues/681)).
+  See the Platform Support table in the
+  [README](https://github.com/arolang/aro/blob/main/README.md) for the full
+  per-platform picture.
 
 ## See Also
 
