@@ -50,15 +50,31 @@ aro build [options] <path>
 | `--size` | Optimize for size rather than speed |
 | `--strip` | Strip symbols |
 | `--release` | `--optimize --size --strip` |
-| `--static` | Statically link the Swift runtime — **the default**; one self-contained file |
-| `--dynamic` | Dynamically link it and copy the `.so` files next to the binary (`rpath=$ORIGIN`) |
+| `--static` | Link the Swift runtime, Foundation and libgit2 into the binary — **the default**; one file. On macOS the Swift runtime comes from `/usr/lib/swift` (part of the OS; Apple ships no static one) |
+| `--dynamic` | Resolve the Swift runtime and libgit2 from the host. Linux: the Swift `.so`s are copied next to the binary (`rpath=$ORIGIN`); macOS: libgit2 and its non-system dylibs are copied beside it (`@executable_path`) and re-signed ad hoc |
+| `--target <t>` | `native` (default), or a fully static Linux binary via the Swift Static Linux SDK: `linux-musl` (this CPU), `x86_64-linux-musl` / `amd64-linux-musl`, `aarch64-linux-musl` / `arm64-linux-musl`. Works as a cross build from macOS. Not combinable with `--dynamic` |
+| `--check-toolchain` | List every tool and archive a build for `--target` needs, where each was found, and how to get the missing ones; then exit (`1` if a required piece is missing) |
 | `-v, --verbose` | Verbose logging |
 | `--keep-intermediate` | Keep `.ll` and `.o` |
 | `--emit-llvm` | Emit LLVM IR text instead of a binary |
-| `--sign <identity>` | Code-signing identity, or `-` for ad-hoc |
-| `--hardened-runtime` | Enable hardened runtime (needed for notarization) |
+| `--tests` | Build a test-harness binary that runs the application's tests instead of `Application-Start` (what `aro test --compiled` builds) |
+| `--sign <identity>` | macOS: code-signing identity, or `-` for ad-hoc. Implies `--hardened-runtime` |
+| `--hardened-runtime` | macOS: enable the hardened runtime (implied by `--sign`; required for notarization) |
+| `--notarize <profile>` | macOS: notarize the signed binary with this `xcrun notarytool` keychain profile. Requires `--sign` |
 
-Needs LLVM 20 and Clang. On Linux, `--static` still leaves Foundation dynamic.
+Needs LLVM 20 and Clang; `--target *-linux-musl` also needs `ld.lld`
+(`brew install lld` on macOS), the Swift Static Linux SDK and musl builds of
+`libARORuntime.a` and `libgit2.a` — the release asset
+`aro-musl-sdk-linux.tar.gz` carries all three. What each mode leaves dynamic,
+per platform, is on [Static Binaries](Guide-Static-Binaries); Docker recipes are
+on [Linux Deployment](Guide-Linux-Deployment).
+
+```bash
+aro build ./MyApp                                   # --static
+aro build ./MyApp --target aarch64-linux-musl       # fully static Linux, from any host
+aro build --check-toolchain --target linux-musl ./MyApp
+aro build ./MyApp --sign "Developer ID Application: You (TEAMID)" --notarize aro-notary
+```
 
 ## `aro compile` — parse and report
 

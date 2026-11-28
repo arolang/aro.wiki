@@ -55,10 +55,30 @@ Get the <api-key> from the <env: "API_KEY">.
 | `ARO_CC_PATH`, `ARO_CXX_PATH`, `ARO_CARGO_PATH`, `CARGO` | discovery | Explicit `clang`, `clang++` and `cargo` for rebuilding C, C++ and Rust plugins. |
 | `SWIFT_PATH`, `SWIFT_LIB_PATH` | discovery | Swift binary and Swift runtime dylib directory for the plugin host and the linker. |
 | `SDKROOT` | discovery | Windows linking: where to find Swift import libraries and `swiftrt.obj`. |
+| `ARO_LIBGIT2_STATIC` | discovery | The static `libgit2.a` a native build links. With no archive anywhere, the build falls back to the shared library and says so. |
+| `ARO_STATIC_PYTHON` | unset | A CPython distribution with a real static `libpython<ver>.a`; lets a Python plugin go into a standalone `--static` binary (glibc/macOS — never musl). |
+| `ARO_ALLOW_EMBEDDED_PYTHON` | unset | `1` builds a Python plugin against the build machine's Python anyway, for binaries run on the machine that built them. |
 
 `DYLD_LIBRARY_PATH`, `DYLD_FALLBACK_LIBRARY_PATH` and `DYLD_INSERT_LIBRARIES`
 are read only to be **removed** from the environment handed to `cargo`,
 `rustc` and `swift build`, so they do not load ARO's own `libLLVM`.
+
+### Fully static Linux (`--target *-linux-musl`)
+
+Each overrides the first entry of a lookup order; see
+[Static Binaries](Guide-Static-Binaries#where-each-piece-is-looked-up) for the
+rest. `aro build --check-toolchain --target <t>` shows what each resolved to.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `ARO_SWIFT_SDK` | discovery | The root of a Swift Static Linux SDK (recognised by its `swift-sdk.json`) — an installed bundle or the link-only copy. Otherwise `~/.swiftpm/swift-sdks`, `~/Library/org.swift.swiftpm/swift-sdks` (macOS), `~/.config/swiftpm/swift-sdks`, then the link-only `<prefix>/lib/aro/swift-sdk/<triple>/`. |
+| `ARO_MUSL_LIB_PATH` | discovery | Path to the musl `libARORuntime.a`. Otherwise `<prefix>/lib/aro/<triple>/`, then `.build/<triple>/{release,debug}/`. |
+| `ARO_LIBGIT2_STATIC_MUSL` | discovery | Path to the musl `libgit2.a`. Otherwise `<prefix>/lib/aro/<triple>/`, then `Vendor/libgit2-musl/<arch>/lib/`. |
+| `ARO_MUSL_CC` | discovery | The clang that drives the musl link. |
+| `ARO_LLD` | discovery | The `ld.lld` to link with, when it is not beside clang or on `PATH`. On macOS it comes from `brew install lld`. |
+
+A glibc build of any of these archives is never substituted; a missing one is
+an error naming the command that produces it.
 
 ## REPL, kernel and tools
 

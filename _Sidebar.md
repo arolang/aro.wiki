@@ -72,4 +72,5 @@
 ---
 
 ### Deployment
-- [Linux Deployment (static vs dynamic)](Guide-Linux-Deployment)
+- [Static Binaries](Guide-Static-Binaries)
+- [Linux Deployment (static, dynamic, musl)](Guide-Linux-Deployment)

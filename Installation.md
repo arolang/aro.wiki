@@ -21,7 +21,13 @@ brew install aro
 curl -L https://github.com/arolang/aro/releases/latest/download/aro-linux-amd64.tar.gz | tar xz
 sudo mv aro /usr/local/bin/
 sudo mv libARORuntime.a /usr/local/lib/
+sudo mkdir -p /usr/local/lib/aro && sudo mv lib/aro/libgit2.a /usr/local/lib/aro/
 ```
+
+`lib/aro/libgit2.a` is the self-contained libgit2 that `aro build` links into
+`--static` binaries; it is looked up in `../lib/aro/` relative to the `aro`
+executable. For fully static Linux binaries (`--target linux-musl`), also unpack
+`aro-musl-sdk-linux.tar.gz` — see [below](#fully-static-linux-binaries---target-linux-musl).
 
 ### Windows
 
@@ -36,6 +42,11 @@ Download the latest release from [GitHub Releases](https://github.com/arolang/ar
 Each ARO release includes:
 - `aro` (or `aro.exe` on Windows) - The ARO CLI
 - `libARORuntime.a` - Static runtime library (required for native compilation)
+- `lib/aro/libgit2.a` (Linux tarball) - Static libgit2 for native compilation
+
+A separate release asset, `aro-musl-sdk-linux.tar.gz`, carries what fully static
+Linux builds need: musl builds of `libARORuntime.a` and `libgit2.a` for x86_64
+and aarch64, and the link-only Swift Static Linux SDK.
 
 ### Installation Modes
 
@@ -80,7 +91,14 @@ If you see DLL errors, install [Swift for Windows](https://www.swift.org/downloa
 
 ## Native Compilation (aro build)
 
-Native compilation produces standalone executables that don't require ARO or Swift to be installed on the target system. This requires additional toolchain components.
+Native compilation produces executables that don't require ARO to be installed on the target system. What else they need depends on the platform and link mode:
+
+- **macOS** (`--static`, the default) — system libraries only; the Swift runtime is part of macOS.
+- **Linux glibc** (`--static`) — libc and libcurl; Swift, Foundation and libgit2 are inside.
+- **Linux musl** (`--target linux-musl`) — nothing at all; runs on `FROM scratch`. Can be built from macOS.
+- **Windows** — `aro build` is not available yet.
+
+See [Static Binaries](Guide-Static-Binaries) for the full contract. This requires additional toolchain components.
 
 ### macOS
 
@@ -120,6 +138,14 @@ export PATH="/usr/local/opt/llvm@20/bin:$PATH"      # Intel Mac
 `LLVM_PATH` does **not** affect `aro build` — it is only read by `Package.swift`
 when you compile ARO itself from source (see [Build from Source](#build-from-source)).
 
+To cross-build fully static Linux binaries from a Mac, also install `ld.lld`
+(Apple's toolchain has no ELF linker) — see
+[Fully static Linux binaries](#fully-static-linux-binaries---target-linux-musl):
+
+```bash
+brew install lld
+```
+
 #### Verification
 
 ```bash
@@ -139,7 +165,7 @@ aro build ./HelloWorld
 #### Requirements
 - **LLVM 20** (provides `llc` for LLVM IR compilation)
 - **Clang 20** (used as the linker)
-- **Swift runtime libraries** (linked into the binary)
+- **Swift runtime libraries**, including the static ones in `swift_static/linux` (linked into the binary by `--static`, the default)
 
 #### Installation (Ubuntu/Debian)
 
@@ -168,8 +194,12 @@ sudo dnf install llvm clang
 #### Swift Runtime Libraries
 
 The Swift runtime libraries must be available for linking. If you installed Swift from swift.org, they're typically at:
-- `/usr/lib/swift/linux/`
+- `/usr/lib/swift/linux/` (static archives in `/usr/lib/swift_static/linux/`)
 - `/usr/share/swift/usr/lib/swift/linux/`
+
+`--static` refuses if the toolchain has no `swift_static/linux/libswiftCore.a`;
+use `--dynamic` or install the static stdlib. A musl build
+(`--target linux-musl`) does not use these at all — see below.
 
 #### Verification
 
@@ -179,71 +209,55 @@ aro build ./HelloWorld
 ./HelloWorld/HelloWorld
 ```
 
+### Fully static Linux binaries (`--target linux-musl`)
+
+`aro build --target linux-musl` (or `x86_64-linux-musl` / `aarch64-linux-musl`)
+produces a Linux binary with no dynamic dependencies at all. It works on a Linux
+host **and as a cross build from macOS**, and needs, besides LLVM 20 and clang:
+
+- **`ld.lld`** — `sudo apt-get install -y lld` on Debian/Ubuntu, `brew install lld` on macOS
+- **The Swift Static Linux SDK**, a **musl `libARORuntime.a`** and a **musl `libgit2.a`** for the target CPU
+
+The release asset `aro-musl-sdk-linux.tar.gz` carries the last three (the SDK in
+link-only form) for x86_64 and aarch64. Unpack it over the aro install prefix —
+the directory holding `bin/aro`:
+
+```bash
+# aro installed as /usr/local/bin/aro
+sudo tar xzf aro-musl-sdk-linux.tar.gz -C /usr/local
+
+# Homebrew: the aro keg (repeat after `brew upgrade aro`)
+tar xzf aro-musl-sdk-linux.tar.gz -C "$(brew --prefix aro)"
+```
+
+The prefix is taken from the real location of the `aro` executable, with
+symlinks resolved — for Homebrew that is the keg, not `/opt/homebrew`. If you
+unpack it elsewhere, point `ARO_SWIFT_SDK`, `ARO_MUSL_LIB_PATH` and
+`ARO_LIBGIT2_STATIC_MUSL` at the pieces
+([Environment Variables](Reference-Environment-Variables#fully-static-linux---target--linux-musl)).
+
+No Swift toolchain is needed on the build machine after that. Alternatively,
+install the full SDK from swift.org with
+`swift sdk install <url> --checksum <sha256>` (bundle
+`swift-<ver>-RELEASE_static-linux-0.1.0.artifactbundle.tar.gz`) and build the two
+archives from a checkout.
+
+Check what is found and what is missing:
+
+```bash
+aro build --check-toolchain --target linux-musl ./HelloWorld
+aro build ./HelloWorld --target linux-musl
+```
+
+Details, lookup order and environment overrides: [Static Binaries](Guide-Static-Binaries#linux-fully-static---target-linux-musl).
+
 ### Windows
 
-#### Requirements
-- **LLVM** (provides `clang.exe` for LLVM IR compilation)
-- **Visual Studio** or **Build Tools for Visual Studio** (provides MSVC linker)
-- **Windows SDK** (provides UCRT and Windows API libraries)
-- **Swift for Windows** (provides Swift runtime DLLs)
-
-#### Installation
-
-1. **Install Visual Studio Build Tools**
-
-   Download from [Visual Studio Downloads](https://visualstudio.microsoft.com/downloads/) and select:
-   - "Desktop development with C++" workload
-   - Windows SDK (usually selected by default)
-
-   Or install via winget:
-   ```powershell
-   winget install Microsoft.VisualStudio.2022.BuildTools --override "--add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
-   ```
-
-2. **Install LLVM**
-
-   Download from [LLVM Releases](https://github.com/llvm/llvm-project/releases) or:
-   ```powershell
-   winget install LLVM.LLVM
-   ```
-
-   Ensure `C:\Program Files\LLVM\bin` is in your PATH.
-
-3. **Install Swift for Windows**
-
-   Download from [Swift.org Downloads](https://www.swift.org/download/).
-
-   The installer adds Swift to PATH and sets up environment variables.
-
-4. **Verify Installation**
-
-   ```powershell
-   # Check LLVM
-   clang --version
-
-   # Check Swift
-   swift --version
-
-   # Check Visual Studio (from Developer Command Prompt)
-   cl
-   ```
-
-#### Environment Variables
-
-The following environment variables are used by ARO's linker (usually set automatically by installers):
-
-| Variable | Purpose | Example |
-|----------|---------|---------|
-| `SDKROOT` | Swift SDK location | `C:\Users\...\Swift\Platforms\...\Windows.sdk\` |
-| `PATH` | Must include Swift runtime DLLs | `...\Swift\Runtimes\...\usr\bin` |
-
-#### Verification
-
-```powershell
-# Test native compilation
-aro build .\HelloWorld
-.\HelloWorld\HelloWorld.exe
-```
+**`aro build` is not available on Windows yet** — it needs LLVM, which the
+Windows build of ARO does not link (GitLab #613). The command refuses and names
+the gap. `aro run` and the other interpreter commands work. Even once it is
+wired up, a fully static Windows binary is not possible with the current Swift
+toolchain, which ships the Swift runtime only as DLLs (GitLab #461).
 
 ---
 
@@ -321,6 +335,11 @@ Official releases are code-signed and notarized. If building from source:
 xattr -d com.apple.quarantine /usr/local/bin/aro
 ```
 
+Binaries **you** build with `aro build` are ad-hoc signed — fine locally, refused
+by Gatekeeper once downloaded. To distribute one, sign it with a Developer ID
+and notarize it: `aro build ./MyApp --sign "Developer ID Application: …" --notarize <profile>`.
+See [Static Binaries § Signing and notarisation](Guide-Static-Binaries#signing-and-notarisation).
+
 ### Linux: "swiftrt.o not found"
 
 Ensure Swift is properly installed and the runtime libraries are at `/usr/lib/swift/linux/` or `/usr/share/swift/usr/lib/swift/linux/`.
@@ -335,23 +354,12 @@ export SWIFT_LIB_PATH=/path/to/usr/lib/swift/linux
 
 This can happen with older versions of `swiftc`. ARO uses `clang` as the linker on Linux to avoid this issue. Ensure `clang-20` is installed.
 
-### Windows: "ACCESS_VIOLATION" when running compiled binary
+### Linux / macOS: `--target linux-musl` refuses
 
-This usually means Swift runtime DLLs aren't in PATH. Ensure Swift for Windows is installed and the runtime bin directory is in PATH:
-```
-C:\Users\<user>\AppData\Local\Programs\Swift\Runtimes\<version>\usr\bin
-```
-
-### Windows: "cannot open input file 'ucrt.lib'"
-
-Install Windows SDK via Visual Studio Installer:
-1. Open Visual Studio Installer
-2. Modify your installation
-3. Ensure "Windows SDK" is selected under Individual Components
-
-### Windows: "unresolved external symbol"
-
-Ensure Visual Studio Build Tools are installed with the C++ workload. The MSVC libraries (vcruntime, msvcrt) are required for linking.
+Run `aro build --check-toolchain --target <t> ./MyApp`. It lists the SDK, the
+musl runtime archive, the musl libgit2, `llc`, clang and `ld.lld`, where each
+was found, and how to get the missing ones. A glibc archive is never used in a
+musl link.
 
 ---
 

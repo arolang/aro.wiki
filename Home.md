@@ -102,7 +102,8 @@ Formal language specification:
 
 | Document | Description |
 |----------|-------------|
-| [Linux Deployment](Guide-Linux-Deployment) | Static vs dynamic Swift runtime linking |
+| [Static Binaries](Guide-Static-Binaries) | What `aro build` output depends on, per platform; fully static Linux via `--target linux-musl`, cross builds from macOS |
+| [Linux Deployment](Guide-Linux-Deployment) | `--static`, `--dynamic` and musl on Linux; Docker runtime images |
 
 ## Quick Example
 
